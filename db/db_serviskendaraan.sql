@@ -3,7 +3,7 @@
 -- https://www.phpmyadmin.net/
 --
 -- Host: localhost:3306
--- Generation Time: Nov 25, 2026 at 08:32 AM
+-- Generation Time: Dec 03, 2026 at 07:49 AM
 -- Server version: 8.0.30
 -- PHP Version: 8.5.8
 
@@ -35,6 +35,13 @@ CREATE TABLE `jenis_servis` (
   `keterangan` varchar(150) NOT NULL
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_0900_ai_ci;
 
+--
+-- Dumping data for table `jenis_servis`
+--
+
+INSERT INTO `jenis_servis` (`id_jenis`, `nama_servis`, `interval_km`, `interval_bulan`, `keterangan`) VALUES
+(2, 'ganti rem', 2300, 25, '');
+
 -- --------------------------------------------------------
 
 --
@@ -49,6 +56,13 @@ CREATE TABLE `kendaraan` (
   `tipe` varchar(50) NOT NULL,
   `tahun` year NOT NULL
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_0900_ai_ci;
+
+--
+-- Dumping data for table `kendaraan`
+--
+
+INSERT INTO `kendaraan` (`id_kendaraan`, `id_pengguna`, `no_polisi`, `merk`, `tipe`, `tahun`) VALUES
+(2, 1, 'BP 2485', 'scoopy', 'Motor', '2021');
 
 -- --------------------------------------------------------
 
@@ -68,7 +82,7 @@ CREATE TABLE `pengguna` (
 --
 
 INSERT INTO `pengguna` (`id_pengguna`, `nama`, `username`, `password`) VALUES
-(1, '', '', '$2y$12$HexCaPvS8gQa0s.gx67TluxATnvfiMNXiKhQNl1d.xzO1OAvXQuci');
+(1, 'bvbv', 'bcbc', '$2y$12$GpdnreiNJAFTEWIxrV6UrexJSkaIasZ8QDvQel9QyBoYt9UtHce8O');
 
 -- --------------------------------------------------------
 
@@ -88,6 +102,13 @@ CREATE TABLE `servis` (
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_0900_ai_ci;
 
 --
+-- Dumping data for table `servis`
+--
+
+INSERT INTO `servis` (`id_servis`, `id_kendaraan`, `id_jenis`, `tanggal`, `kilometer`, `bengkel`, `biaya`, `catatan`) VALUES
+(1, 2, 2, '2026-12-04', 867869, 'jhgjh', 123456.00, '');
+
+--
 -- Indexes for dumped tables
 --
 
@@ -102,8 +123,8 @@ ALTER TABLE `jenis_servis`
 --
 ALTER TABLE `kendaraan`
   ADD PRIMARY KEY (`id_kendaraan`),
-  ADD KEY `idx_kendaraan_id_pengguna` (`id_pengguna`),
-  ADD UNIQUE KEY `uq_kendaraan_pengguna_polisi` (`id_pengguna`,`no_polisi`);
+  ADD UNIQUE KEY `uq_kendaraan_pengguna_polisi` (`id_pengguna`,`no_polisi`),
+  ADD KEY `idx_kendaraan_id_pengguna` (`id_pengguna`);
 
 --
 -- Indexes for table `pengguna`
@@ -128,37 +149,29 @@ ALTER TABLE `servis`
 -- AUTO_INCREMENT for table `jenis_servis`
 --
 ALTER TABLE `jenis_servis`
-  MODIFY `id_jenis` int NOT NULL AUTO_INCREMENT;
+  MODIFY `id_jenis` int NOT NULL AUTO_INCREMENT, AUTO_INCREMENT=3;
 
 --
 -- AUTO_INCREMENT for table `kendaraan`
 --
 ALTER TABLE `kendaraan`
-  MODIFY `id_kendaraan` int NOT NULL AUTO_INCREMENT,
-  ADD CONSTRAINT `fk_kendaraan_pengguna` FOREIGN KEY (`id_pengguna`) REFERENCES `pengguna` (`id_pengguna`);
-
---
--- AUTO_INCREMENT for table `pengguna`
---
-ALTER TABLE `pengguna`
-  MODIFY `id_pengguna` int NOT NULL AUTO_INCREMENT, AUTO_INCREMENT=2;
+  MODIFY `id_kendaraan` int NOT NULL AUTO_INCREMENT, AUTO_INCREMENT=3;
 
 --
 -- AUTO_INCREMENT for table `servis`
 --
 ALTER TABLE `servis`
-  MODIFY `id_servis` int NOT NULL AUTO_INCREMENT;
+  MODIFY `id_servis` int NOT NULL AUTO_INCREMENT, AUTO_INCREMENT=2;
 
 --
 -- Constraints for dumped tables
 --
 
 --
--- Constraints for table `servis`
+-- Constraints for table `kendaraan`
 --
-ALTER TABLE `servis`
-  ADD CONSTRAINT `fk_servis_jenis` FOREIGN KEY (`id_jenis`) REFERENCES `jenis_servis` (`id_jenis`),
-  ADD CONSTRAINT `fk_servis_kendaraan` FOREIGN KEY (`id_kendaraan`) REFERENCES `kendaraan` (`id_kendaraan`);
+ALTER TABLE `kendaraan`
+  ADD CONSTRAINT `fk_kendaraan_pengguna` FOREIGN KEY (`id_pengguna`) REFERENCES `pengguna` (`id_pengguna`);
 COMMIT;
 
 /*!40101 SET CHARACTER_SET_CLIENT=@OLD_CHARACTER_SET_CLIENT */;
