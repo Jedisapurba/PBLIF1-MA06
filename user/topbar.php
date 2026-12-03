@@ -9,7 +9,6 @@
     </a>
     <div class="dropdown ms-auto">
       <button class="btn btn-light d-flex align-items-center gap-2" type="button" data-ui-toggle="dropdown" aria-expanded="false">
-        <span class="avatar-dot rounded-circle bg-secondary-subtle" aria-hidden="true"></span>
         <span class="d-none d-sm-inline"><?= htmlspecialchars($penggunaAktif['nama'], ENT_QUOTES, 'UTF-8') ?></span>
       </button>
       <ul class="dropdown-menu dropdown-menu-end">
