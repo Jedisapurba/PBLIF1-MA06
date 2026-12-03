@@ -8,10 +8,11 @@ $data = kendaraan_api_validated_data();
 
 try {
     $query = koneksi_database()->prepare(
-        'INSERT INTO kendaraan (no_polisi, merk, tipe, tahun)
-         VALUES (:polisi, :nama, :jenis, :tahun)'
+        'INSERT INTO kendaraan (id_pengguna, no_polisi, merk, tipe, tahun)
+         VALUES (:pengguna, :polisi, :nama, :jenis, :tahun)'
     );
     $query->execute([
+        'pengguna' => (int) (pengguna_login()['id_pengguna'] ?? 0),
         'polisi' => $data['polisi'],
         'nama' => $data['nama'],
         'jenis' => $data['jenis'],

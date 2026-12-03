@@ -12,7 +12,7 @@ try {
     $query = $db->prepare(
         'UPDATE kendaraan
          SET no_polisi = :polisi, merk = :nama, tipe = :jenis, tahun = :tahun
-         WHERE id_kendaraan = :id'
+         WHERE id_kendaraan = :id AND id_pengguna = :pengguna'
     );
     $query->execute([
         'polisi' => $data['polisi'],
@@ -20,11 +20,18 @@ try {
         'jenis' => $data['jenis'],
         'tahun' => $data['tahun'],
         'id' => $id,
+        'pengguna' => (int) (pengguna_login()['id_pengguna'] ?? 0),
     ]);
 
     if ($query->rowCount() === 0) {
-        $check = $db->prepare('SELECT 1 FROM kendaraan WHERE id_kendaraan = :id');
-        $check->execute(['id' => $id]);
+        $check = $db->prepare(
+            'SELECT 1 FROM kendaraan
+             WHERE id_kendaraan = :id AND id_pengguna = :pengguna'
+        );
+        $check->execute([
+            'id' => $id,
+            'pengguna' => (int) (pengguna_login()['id_pengguna'] ?? 0),
+        ]);
 
         if (!$check->fetchColumn()) {
             api_response(['message' => 'Kendaraan tidak ditemukan.'], 404);

@@ -7,7 +7,20 @@ api_require('POST', 'csrf_servis');
 $data = servis_api_validated_data();
 
 try {
-    $query = koneksi_database()->prepare(
+    $db = koneksi_database();
+    $kendaraan = $db->prepare(
+        'SELECT 1 FROM kendaraan
+         WHERE id_kendaraan = :kendaraan AND id_pengguna = :pengguna'
+    );
+    $kendaraan->execute([
+        'kendaraan' => $data['kendaraanId'],
+        'pengguna' => (int) (pengguna_login()['id_pengguna'] ?? 0),
+    ]);
+    if (!$kendaraan->fetchColumn()) {
+        api_response(['message' => 'Kendaraan yang dipilih tidak ditemukan.'], 422);
+    }
+
+    $query = $db->prepare(
         'INSERT INTO servis (id_kendaraan, id_jenis, tanggal, kilometer, bengkel, biaya, catatan)
          VALUES (:kendaraan, :jenis, :tanggal, :kilometer, :bengkel, :biaya, :catatan)'
     );

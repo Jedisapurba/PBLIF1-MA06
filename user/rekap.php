@@ -66,16 +66,18 @@ $penggunaAktif = pengguna_login();
           <div class="col-12 col-sm-6 col-xl-4">
             <div class="card h-100"><div class="card-body">
               <div class="stat-label">Total Biaya</div>
-              <div class="stat-value" id="statTotal">Rp 0</div>
+              <div class="stat-value" id="statTotal">Memuat...</div>
             </div></div>
           </div>
           <div class="col-12 col-sm-6 col-xl-4">
             <div class="card h-100"><div class="card-body">
               <div class="stat-label">Jumlah Servis</div>
-              <div class="stat-value" id="statJumlah">0 kali</div>
+              <div class="stat-value" id="statJumlah">Memuat...</div>
             </div></div>
           </div>
         </section>
+
+        <div id="errorRekap" class="alert alert-danger d-none" role="alert"></div>
 
         <!-- EMPTY STATE -->
         <div id="kosong" class="alert alert-info d-none" role="status">Data tidak ditemukan untuk filter yang dipilih.</div>
@@ -91,7 +93,7 @@ $penggunaAktif = pengguna_login();
                     <th scope="col">Periode</th><th scope="col">Kendaraan</th>
                     <th scope="col" class="num">Jml Servis</th><th scope="col" class="num">Total Biaya</th>
                   </tr></thead>
-                  <tbody id="bodyKendaraan"></tbody>
+                  <tbody id="bodyKendaraan"><tr><td colspan="4">Memuat data...</td></tr></tbody>
                   <tfoot id="footKendaraan"></tfoot>
                 </table>
               </div>
@@ -107,7 +109,7 @@ $penggunaAktif = pengguna_login();
                     <th scope="col">Jenis Servis</th>
                     <th scope="col" class="num">Jumlah</th><th scope="col" class="num">Total Biaya</th>
                   </tr></thead>
-                  <tbody id="bodyJenis"></tbody>
+                  <tbody id="bodyJenis"><tr><td colspan="3">Memuat data...</td></tr></tbody>
                   <tfoot id="footJenis"></tfoot>
                 </table>
               </div>

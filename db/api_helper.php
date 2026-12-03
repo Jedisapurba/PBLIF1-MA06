@@ -13,7 +13,7 @@ function api_response(array $data, int $status = 200): void
 
 function api_require(string $method, ?string $csrfSessionKey = null): void
 {
-    if (pengguna_login() === null) {
+    if (pengguna_id_login() === null) {
         api_response(['message' => 'Sesi login berakhir. Silakan login kembali.'], 401);
     }
 

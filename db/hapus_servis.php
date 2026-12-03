@@ -8,10 +8,14 @@ $id = api_post_id('ID data servis kendaraan tidak valid.');
 
 try {
     $query = koneksi_database()->prepare(
-        'DELETE FROM servis
-         WHERE id_servis = :id'
+        'DELETE s FROM servis s
+         INNER JOIN kendaraan k ON k.id_kendaraan = s.id_kendaraan
+         WHERE s.id_servis = :id AND k.id_pengguna = :pengguna'
     );
-    $query->execute(['id' => $id]);
+    $query->execute([
+        'id' => $id,
+        'pengguna' => (int) (pengguna_login()['id_pengguna'] ?? 0),
+    ]);
 
     if ($query->rowCount() === 0) {
         api_response(['message' => 'Data servis kendaraan tidak ditemukan.'], 404);

@@ -6,11 +6,15 @@ require_once __DIR__ . '/koneksi.php';
 api_require('GET');
 
 try {
-    $query = koneksi_database()->query(
+    $query = koneksi_database()->prepare(
         'SELECT id_kendaraan, merk, tipe, no_polisi, tahun
          FROM kendaraan
+         WHERE id_pengguna = :pengguna
          ORDER BY id_kendaraan DESC'
     );
+    $query->execute([
+        'pengguna' => (int) (pengguna_login()['id_pengguna'] ?? 0),
+    ]);
     $kendaraan = array_map(
         static function (array $row): array {
             return [

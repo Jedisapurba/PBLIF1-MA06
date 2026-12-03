@@ -43,6 +43,7 @@ CREATE TABLE `jenis_servis` (
 
 CREATE TABLE `kendaraan` (
   `id_kendaraan` int NOT NULL,
+  `id_pengguna` int NOT NULL,
   `no_polisi` varchar(15) NOT NULL,
   `merk` varchar(50) NOT NULL,
   `tipe` varchar(50) NOT NULL,
@@ -101,7 +102,8 @@ ALTER TABLE `jenis_servis`
 --
 ALTER TABLE `kendaraan`
   ADD PRIMARY KEY (`id_kendaraan`),
-  ADD UNIQUE KEY `no_polisi` (`no_polisi`);
+  ADD KEY `idx_kendaraan_id_pengguna` (`id_pengguna`),
+  ADD UNIQUE KEY `uq_kendaraan_pengguna_polisi` (`id_pengguna`,`no_polisi`);
 
 --
 -- Indexes for table `pengguna`
@@ -132,7 +134,8 @@ ALTER TABLE `jenis_servis`
 -- AUTO_INCREMENT for table `kendaraan`
 --
 ALTER TABLE `kendaraan`
-  MODIFY `id_kendaraan` int NOT NULL AUTO_INCREMENT;
+  MODIFY `id_kendaraan` int NOT NULL AUTO_INCREMENT,
+  ADD CONSTRAINT `fk_kendaraan_pengguna` FOREIGN KEY (`id_pengguna`) REFERENCES `pengguna` (`id_pengguna`);
 
 --
 -- AUTO_INCREMENT for table `pengguna`
