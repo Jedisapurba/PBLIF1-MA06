@@ -1,9 +1,9 @@
-<aside id="sidebar" class="sidebar offcanvas-lg offcanvas-start" tabindex="-1" aria-label="Menu utama">
+<aside id="sidebar" class="app-sidebar offcanvas-lg offcanvas-start text-bg-dark" tabindex="-1" aria-labelledby="judulMenu">
   <div class="offcanvas-header d-lg-none">
-    <span class="fw-semibold">Menu</span>
-    <button type="button" class="btn-close btn-close-white" data-ui-dismiss="sidebar" aria-label="Tutup"></button>
+    <h2 class="offcanvas-title fs-5" id="judulMenu">Menu</h2>
+    <button type="button" class="btn-close btn-close-white" data-bs-dismiss="offcanvas" aria-label="Tutup"></button>
   </div>
-  <nav class="offcanvas-body d-block p-2">
+  <nav class="offcanvas-body d-block ps-2 pe-0 py-2" aria-label="Menu utama">
     <ul class="nav flex-column">
       <li><a class="nav-link<?= $menuAktif === 'dashboard' ? ' active' : '' ?>" href="dashboard.php"<?= $menuAktif === 'dashboard' ? ' aria-current="page"' : '' ?>>Dashboard</a></li>
       <li class="nav-heading">Data Master</li>

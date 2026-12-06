@@ -1,49 +1,31 @@
 <?php
-
-require_once __DIR__ . '/kendaraan_api.php';
+require_once __DIR__ . '/auth.php';
 require_once __DIR__ . '/koneksi.php';
 
-api_require('POST', 'csrf_kendaraan');
-$id = api_post_id('ID kendaraan tidak valid.');
-$data = kendaraan_api_validated_data();
+wajib_login();
+if ($_SERVER['REQUEST_METHOD'] !== 'POST') {
+    header('Location: ../user/kendaraan.php');
+    exit;
+}
+
+$query = koneksi_database()->prepare(
+    'UPDATE kendaraan
+     SET no_polisi = ?, merk = ?, tipe = ?, tahun = ?
+     WHERE id_kendaraan = ? AND id_pengguna = ?'
+);
 
 try {
-    $db = koneksi_database();
-    $query = $db->prepare(
-        'UPDATE kendaraan
-         SET no_polisi = :polisi, merk = :nama, tipe = :jenis, tahun = :tahun
-         WHERE id_kendaraan = :id AND id_pengguna = :pengguna'
-    );
     $query->execute([
-        'polisi' => $data['polisi'],
-        'nama' => $data['nama'],
-        'jenis' => $data['jenis'],
-        'tahun' => $data['tahun'],
-        'id' => $id,
-        'pengguna' => (int) (pengguna_login()['id_pengguna'] ?? 0),
+        strtoupper(trim((string) ($_POST['polisi'] ?? ''))),
+        trim((string) ($_POST['nama'] ?? '')),
+        trim((string) ($_POST['jenis'] ?? '')),
+        (int) ($_POST['tahun'] ?? 0),
+        (int) ($_POST['id'] ?? 0),
+        pengguna_id_login(),
     ]);
-
-    if ($query->rowCount() === 0) {
-        $check = $db->prepare(
-            'SELECT 1 FROM kendaraan
-             WHERE id_kendaraan = :id AND id_pengguna = :pengguna'
-        );
-        $check->execute([
-            'id' => $id,
-            'pengguna' => (int) (pengguna_login()['id_pengguna'] ?? 0),
-        ]);
-
-        if (!$check->fetchColumn()) {
-            api_response(['message' => 'Kendaraan tidak ditemukan.'], 404);
-        }
-    }
-
-    api_response(['message' => 'Kendaraan berhasil diperbarui.']);
+    header('Location: ../user/kendaraan.php?status=ubah');
 } catch (PDOException $exception) {
-    if ($exception->getCode() === '23000') {
-        api_response(['message' => 'Nomor polisi tersebut sudah terdaftar.'], 409);
-    }
-
-    error_log('Vehicle update database error: ' . $exception->getMessage());
-    api_response(['message' => 'Kendaraan tidak dapat diperbarui.'], 500);
+    error_log($exception->getMessage());
+    header('Location: ../user/kendaraan.php?status=' . ($exception->getCode() === '23000' ? 'duplikat' : 'gagal'));
 }
+exit;

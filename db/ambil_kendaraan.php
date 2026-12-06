@@ -1,6 +1,6 @@
 <?php
 
-require_once __DIR__ . '/kendaraan_api.php';
+require_once __DIR__ . '/api_helper.php';
 require_once __DIR__ . '/koneksi.php';
 
 api_require('GET');

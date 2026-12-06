@@ -9,20 +9,20 @@ $penggunaAktif = pengguna_login();
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <title>Laporan Biaya Servis | Servis Kendaraan Pribadi</title>
-  <link href="../assets/css/style.css?v=<?= filemtime(__DIR__ . '/../assets/css/style.css') ?>" rel="stylesheet">
-  <link href="../assets/css/rekap.css?v=<?= filemtime(__DIR__ . '/../assets/css/rekap.css') ?>" rel="stylesheet">
+  <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.9/dist/css/bootstrap.min.css" rel="stylesheet" integrity="sha384-yEPZ7jP9S0QKiUQ0m3jjsO4ProIW7wvR9gXkI7JOGa2XVsw53Yke2bsdkBbjmmiX" crossorigin="anonymous">
+  <link href="../assets/css/theme.css?v=<?= filemtime(__DIR__ . '/../assets/css/theme.css') ?>" rel="stylesheet">
 </head>
-<body>
-  <a class="skip-link" href="#konten">Lewati ke konten</a>
+<body class="bg-body-tertiary">
+  <a class="visually-hidden-focusable position-absolute top-0 start-0 m-2 p-2 bg-white" href="#konten">Lewati ke konten</a>
 
   <?php require __DIR__ . '/topbar.php'; ?>
 
-  <div class="page-layout d-lg-flex">
+  <div class="container-fluid">
+  <div class="row app-page-layout">
     <?php $menuAktif = 'rekap'; require __DIR__ . '/sidebar.php'; ?>
 
-    <!-- KONTEN -->
-    <main id="konten" class="flex-grow-1 p-3 p-md-4">
-      <div class="page-content">
+    <main id="konten" class="app-main col-12 p-3 p-md-4">
+      <div class="app-content app-content--narrow">
         <h1 class="h2 fw-bold mb-1">Laporan Biaya Servis</h1>
         <nav aria-label="breadcrumb">
           <ol class="breadcrumb small mb-4">
@@ -65,14 +65,14 @@ $penggunaAktif = pengguna_login();
         <section class="row g-3 mb-4" aria-label="Ringkasan" aria-live="polite">
           <div class="col-12 col-sm-6 col-xl-4">
             <div class="card h-100"><div class="card-body">
-              <div class="stat-label">Total Biaya</div>
-              <div class="stat-value" id="statTotal">Memuat...</div>
+              <div class="text-body-secondary small">Total Biaya</div>
+              <div class="fs-3 fw-bold" id="statTotal">Memuat...</div>
             </div></div>
           </div>
           <div class="col-12 col-sm-6 col-xl-4">
             <div class="card h-100"><div class="card-body">
-              <div class="stat-label">Jumlah Servis</div>
-              <div class="stat-value" id="statJumlah">Memuat...</div>
+              <div class="text-body-secondary small">Jumlah Servis</div>
+              <div class="fs-3 fw-bold" id="statJumlah">Memuat...</div>
             </div></div>
           </div>
         </section>
@@ -88,7 +88,7 @@ $penggunaAktif = pengguna_login();
             <div class="card h-100"><div class="card-body">
               <h2 id="jdlKendaraan" class="h6 fw-bold mb-3">Rekap per Kendaraan</h2>
               <div class="table-responsive">
-                <table class="table table-report table-report-vehicle table-hover align-middle mb-0">
+                <table class="table table-hover align-middle mb-0 table-report table-report-vehicle">
                   <thead><tr>
                     <th scope="col">Periode</th><th scope="col">Kendaraan</th>
                     <th scope="col" class="num">Jml Servis</th><th scope="col" class="num">Total Biaya</th>
@@ -104,7 +104,7 @@ $penggunaAktif = pengguna_login();
             <div class="card h-100"><div class="card-body">
               <h2 id="jdlJenis" class="h6 fw-bold mb-3">Rekap per Jenis Servis</h2>
               <div class="table-responsive">
-                <table class="table table-report table-report-type table-hover align-middle mb-0">
+                <table class="table table-hover align-middle mb-0 table-report table-report-type">
                   <thead><tr>
                     <th scope="col">Jenis Servis</th>
                     <th scope="col" class="num">Jumlah</th><th scope="col" class="num">Total Biaya</th>
@@ -119,7 +119,8 @@ $penggunaAktif = pengguna_login();
       </div>
     </main>
   </div>
-    <script src="../assets/js/common-ui.js"></script>
-  <script src="../assets/js/rekap.js"></script>
+  </div>
+  <script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.9/dist/js/bootstrap.bundle.min.js" integrity="sha384-WyOxWvTyr1QaMPfiPJSv76iReVthorl5uWlFtZPyK0IEB0hGzo9y5Bp9mYanr8Bu" crossorigin="anonymous"></script>
+  <script src="../assets/js/rekap.js?v=<?= filemtime(__DIR__ . '/../assets/js/rekap.js') ?>"></script>
 </body>
 </html>

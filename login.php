@@ -64,74 +64,71 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <meta name="description" content="Masuk ke Aplikasi Pencatatan Servis Kendaraan Pribadi.">
   <title>Login | Servis Kendaraan Pribadi</title>
-  <link href="assets/css/style.css" rel="stylesheet">
-  <link href="assets/css/login.css" rel="stylesheet">
+  <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.9/dist/css/bootstrap.min.css" rel="stylesheet" integrity="sha384-yEPZ7jP9S0QKiUQ0m3jjsO4ProIW7wvR9gXkI7JOGa2XVsw53Yke2bsdkBbjmmiX" crossorigin="anonymous">
+  <link href="assets/css/theme.css?v=<?= filemtime(__DIR__ . '/assets/css/theme.css') ?>" rel="stylesheet">
 </head>
 <body>
   <main class="login-page">
-    <section class="login-card" aria-labelledby="judulLogin">
-      <header class="login-brand">
-        <img class="login-logo" src="assets/logo/ikon-servisku.png" alt="Logo Servisku">
-        <p class="fw-bold mb-0">Aplikasi Pencatatan Servis<br>Kendaraan Pribadi</p>
-      </header>
+    <section class="login-card card" aria-labelledby="judulLogin">
+      <div class="card-body">
+        <header class="login-brand">
+          <img src="assets/logo/ikon-servisku.png" alt="Logo Servisku" width="56" height="56" class="login-logo">
+          <p class="fw-bold mb-0">Aplikasi Pencatatan Servis<br>Kendaraan Pribadi</p>
+        </header>
 
-      <div class="login-heading">
-        <h1 class="h2 fw-bold mb-1" id="judulLogin">Login</h1>
-        <p class="text-body-secondary mb-4">Masuk untuk mengakses akun Anda</p>
-      </div>
-
-      <form id="formLogin" method="post" action="login.php" novalidate>
-        <div class="mb-3">
-          <label for="username" class="form-label fw-semibold">Username</label>
-          <input
-            type="text"
-            class="form-control"
-            id="username"
-            name="username"
-            placeholder="Masukkan username Anda"
-            autocomplete="username"
-            required
-            aria-describedby="errorUsername"
-            value="<?= htmlspecialchars((string) ($_POST['username'] ?? ''), ENT_QUOTES, 'UTF-8') ?>">
-          <div class="invalid-feedback" id="errorUsername">Username wajib diisi.</div>
+        <div class="login-heading">
+          <h1 class="h2 fw-bold mb-1" id="judulLogin">Login</h1>
+          <p class="text-body-secondary mb-4">Masuk untuk mengakses akun Anda</p>
         </div>
 
-        <div class="mb-2">
-          <label for="password" class="form-label fw-semibold">Password</label>
-          <div class="input-group has-validation">
+        <form id="formLogin" method="post" action="login.php">
+          <div class="mb-3">
+            <label for="username" class="form-label fw-semibold">Username</label>
             <input
-              type="password"
+              type="text"
               class="form-control"
-              id="password"
-              name="password"
-              placeholder="Masukkan password Anda"
-              autocomplete="current-password"
+              id="username"
+              name="username"
+              placeholder="Masukkan username Anda"
+              autocomplete="username"
               required
-              aria-describedby="errorPassword">
-            <button
-              class="btn btn-outline-secondary password-toggle"
-              type="button"
-              id="togglePassword"
-              aria-label="Tampilkan password"
-              aria-pressed="false">
-              Tampilkan
-            </button>
-            <div class="invalid-feedback" id="errorPassword">Password wajib diisi.</div>
+              value="<?= htmlspecialchars((string) ($_POST['username'] ?? ''), ENT_QUOTES, 'UTF-8') ?>">
           </div>
-        </div>
 
-        <div id="loginMessage" class="alert <?= $pesan === '' ? 'd-none' : 'alert-' . $jenisPesan ?> mt-3" role="status" aria-live="polite"><?= htmlspecialchars($pesan, ENT_QUOTES, 'UTF-8') ?></div>
+          <div class="mb-2">
+            <label for="password" class="form-label fw-semibold">Password</label>
+            <div class="input-group">
+              <input
+                type="password"
+                class="form-control"
+                id="password"
+                name="password"
+                placeholder="Masukkan password Anda"
+                autocomplete="current-password"
+                required>
+              <button
+                class="btn btn-outline-secondary password-toggle"
+                type="button"
+                id="togglePassword"
+                aria-label="Tampilkan password"
+                aria-pressed="false">
+                Tampilkan
+              </button>
+            </div>
+          </div>
 
-        <button class="btn btn-primary w-100 login-submit mt-4" type="submit">Masuk</button>
-      </form>
+          <div id="loginMessage" class="alert <?= $pesan === '' ? 'd-none' : 'alert-' . $jenisPesan ?> mt-3" role="status" aria-live="polite"><?= htmlspecialchars($pesan, ENT_QUOTES, 'UTF-8') ?></div>
 
-      <footer class="login-register">
-        <span>Belum punya akun?</span>
-        <a href="reg.php" class="link-primary">Registrasi</a>
-      </footer>
+          <button class="btn btn-primary w-100 login-submit mt-4" type="submit">Masuk</button>
+        </form>
+
+        <footer class="login-register">
+          <span>Belum punya akun?</span>
+          <a href="reg.php" class="link-primary">Registrasi</a>
+        </footer>
+      </div>
     </section>
   </main>
     <script src="assets/js/login.js?v=<?= filemtime(__DIR__ . '/assets/js/login.js') ?>"></script>
-    <script src="assets/js/common-ui.js"></script>
 </body>
 </html>

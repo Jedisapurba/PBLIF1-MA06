@@ -1,45 +1,29 @@
 <?php
-
-require_once __DIR__ . '/servis_api.php';
+require_once __DIR__ . '/auth.php';
 require_once __DIR__ . '/koneksi.php';
 
-api_require('POST', 'csrf_servis');
-$data = servis_api_validated_data();
-
-try {
-    $db = koneksi_database();
-    $kendaraan = $db->prepare(
-        'SELECT 1 FROM kendaraan
-         WHERE id_kendaraan = :kendaraan AND id_pengguna = :pengguna'
-    );
-    $kendaraan->execute([
-        'kendaraan' => $data['kendaraanId'],
-        'pengguna' => (int) (pengguna_login()['id_pengguna'] ?? 0),
-    ]);
-    if (!$kendaraan->fetchColumn()) {
-        api_response(['message' => 'Kendaraan yang dipilih tidak ditemukan.'], 422);
-    }
-
-    $query = $db->prepare(
-        'INSERT INTO servis (id_kendaraan, id_jenis, tanggal, kilometer, bengkel, biaya, catatan)
-         VALUES (:kendaraan, :jenis, :tanggal, :kilometer, :bengkel, :biaya, :catatan)'
-    );
-    $query->execute([
-        'kendaraan' => $data['kendaraanId'],
-        'jenis' => $data['jenisId'],
-        'tanggal' => $data['tanggal'],
-        'kilometer' => $data['kilometer'],
-        'bengkel' => $data['bengkel'],
-        'biaya' => $data['biaya'],
-        'catatan' => $data['catatan'],
-    ]);
-
-    api_response(['message' => 'Data servis kendaraan berhasil ditambahkan.'], 201);
-} catch (PDOException $exception) {
-    if ($exception->getCode() === '23000') {
-        api_response(['message' => 'Kendaraan atau jenis servis yang dipilih tidak ditemukan.'], 422);
-    }
-
-    error_log('Service history create database error: ' . $exception->getMessage());
-    api_response(['message' => 'Data servis kendaraan tidak dapat disimpan.'], 500);
+wajib_login();
+if ($_SERVER['REQUEST_METHOD'] !== 'POST') {
+    header('Location: ../user/servis.php');
+    exit;
 }
+
+$query = koneksi_database()->prepare(
+    'INSERT INTO servis (id_kendaraan, id_jenis, tanggal, kilometer, bengkel, biaya, catatan)
+     SELECT k.id_kendaraan, j.id_jenis, ?, ?, ?, ?, ?
+     FROM kendaraan k
+     JOIN jenis_servis j ON j.id_jenis = ?
+     WHERE k.id_kendaraan = ? AND k.id_pengguna = ?'
+);
+$query->execute([
+    (string) ($_POST['tanggal'] ?? ''),
+    (int) ($_POST['km'] ?? 0),
+    trim((string) ($_POST['bengkel'] ?? '')),
+    trim((string) ($_POST['biaya'] ?? '0')),
+    trim((string) ($_POST['catatan'] ?? '')),
+    (int) ($_POST['jenis'] ?? 0),
+    (int) ($_POST['kendaraan'] ?? 0),
+    pengguna_id_login(),
+]);
+header('Location: ../user/servis.php?status=' . ($query->rowCount() ? 'tambah' : 'tidak_ditemukan'));
+exit;

@@ -93,6 +93,9 @@ $formatRupiah = static function ($jumlah): string {
 $formatTanggal = static function (string $tanggal): string {
     return date('d/m/Y', strtotime($tanggal));
 };
+
+$namaBulan = ['Jan', 'Feb', 'Mar', 'Apr', 'Mei', 'Jun', 'Jul', 'Agu', 'Sep', 'Okt', 'Nov', 'Des'];
+$biayaMaksimum = max(1, max($biayaBulanan));
 ?>
 <!doctype html>
 <html lang="id">
@@ -100,19 +103,20 @@ $formatTanggal = static function (string $tanggal): string {
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <title>Dashboard | Servis Kendaraan Pribadi</title>
-  <link href="../assets/css/style.css?v=<?= filemtime(__DIR__ . '/../assets/css/style.css') ?>" rel="stylesheet">
-  <link href="../assets/css/dashboard.css?v=<?= filemtime(__DIR__ . '/../assets/css/dashboard.css') ?>" rel="stylesheet">
+  <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.9/dist/css/bootstrap.min.css" rel="stylesheet" integrity="sha384-yEPZ7jP9S0QKiUQ0m3jjsO4ProIW7wvR9gXkI7JOGa2XVsw53Yke2bsdkBbjmmiX" crossorigin="anonymous">
+  <link href="../assets/css/theme.css?v=<?= filemtime(__DIR__ . '/../assets/css/theme.css') ?>" rel="stylesheet">
 </head>
-<body>
-  <a class="skip-link" href="#konten">Lewati ke konten</a>
+<body class="bg-body-tertiary">
+  <a class="visually-hidden-focusable position-absolute top-0 start-0 m-2 p-2 bg-white" href="#konten">Lewati ke konten</a>
 
   <?php require __DIR__ . '/topbar.php'; ?>
 
-  <div class="page-layout d-lg-flex">
+  <div class="container-fluid">
+  <div class="row app-page-layout">
     <?php $menuAktif = 'dashboard'; require __DIR__ . '/sidebar.php'; ?>
 
-    <main id="konten" class="flex-grow-1 p-3 p-md-4">
-      <div class="page-content">
+    <main id="konten" class="app-main col-12 p-3 p-md-4">
+      <div class="app-content">
         <h1 class="h2 fw-bold mb-1">Dashboard</h1>
         <nav aria-label="breadcrumb">
           <ol class="breadcrumb small mb-4">
@@ -129,21 +133,21 @@ $formatTanggal = static function (string $tanggal): string {
 
         <div class="row g-3 mb-4">
           <div class="col-12 col-md-4">
-            <div class="stat-card">
+            <div class="card dashboard-stat h-100"><div class="card-body">
               <div class="text-body-secondary small">Total Kendaraan</div>
               <div class="metric-value mt-2"><?= $kesalahanDatabase ? '—' : number_format((int) $ringkasan['total_kendaraan'], 0, ',', '.') ?></div>
               <div class="text-body-secondary small mt-2">Terdaftar</div>
-            </div>
+            </div></div>
           </div>
           <div class="col-12 col-md-4">
-            <div class="stat-card">
+            <div class="card dashboard-stat h-100"><div class="card-body">
               <div class="text-body-secondary small">Total Biaya Servis</div>
               <div class="metric-value mt-2"><?= $kesalahanDatabase ? '—' : htmlspecialchars($formatRupiah($ringkasan['total_biaya']), ENT_QUOTES, 'UTF-8') ?></div>
               <div class="text-body-secondary small mt-2">Semua periode</div>
-            </div>
+            </div></div>
           </div>
           <div class="col-12 col-md-4">
-            <div class="stat-card">
+            <div class="card dashboard-stat h-100"><div class="card-body">
               <div class="text-body-secondary small">Servis Terakhir</div>
               <?php if ($kesalahanDatabase): ?>
                 <div class="metric-value mt-2">—</div>
@@ -155,7 +159,7 @@ $formatTanggal = static function (string $tanggal): string {
                 <div class="metric-value mt-2">—</div>
                 <div class="text-body-secondary small mt-2">Belum ada data servis</div>
               <?php endif; ?>
-            </div>
+            </div></div>
           </div>
         </div>
 
@@ -219,16 +223,34 @@ $formatTanggal = static function (string $tanggal): string {
         <div class="card">
           <div class="card-body">
             <h2 class="h5 fw-bold mb-3">Grafik Biaya Servis per Bulan</h2>
-            <div class="chart-scroll">
-              <div id="grafikBiaya" class="chart-wrap" role="img" aria-label="Grafik biaya servis per bulan" aria-describedby="grafikBiayaDeskripsi"<?= $kesalahanDatabase ? '' : ' data-biaya-bulanan="' . htmlspecialchars(json_encode(array_values($biayaBulanan)), ENT_QUOTES, 'UTF-8') . '"' ?>></div>
-            </div>
-            <p id="grafikBiayaDeskripsi" class="visually-hidden"><?= $kesalahanDatabase ? 'Data grafik tidak dapat dimuat.' : '' ?></p>
+            <?php if ($kesalahanDatabase): ?>
+              <p class="text-body-secondary mb-0">Data grafik tidak dapat dimuat.</p>
+            <?php else: ?>
+              <div class="chart-scroll">
+                <div id="grafikBiaya" class="chart-wrap" role="img" aria-label="Grafik biaya servis per bulan" aria-describedby="grafikBiayaDeskripsi">
+                <?php foreach ($biayaBulanan as $nomorBulan => $biaya): ?>
+                  <?php $persentase = ($biaya / $biayaMaksimum) * 100; ?>
+                  <div class="chart-column">
+                    <div class="chart-bar-area">
+                      <div class="chart-bar" style="height: <?= $persentase ?>%" title="<?= $namaBulan[$nomorBulan - 1] ?>: <?= htmlspecialchars($formatRupiah($biaya), ENT_QUOTES, 'UTF-8') ?>"></div>
+                    </div>
+                    <span class="chart-month"><?= $namaBulan[$nomorBulan - 1] ?></span>
+                  </div>
+                <?php endforeach; ?>
+                </div>
+              </div>
+              <p id="grafikBiayaDeskripsi" class="visually-hidden">
+                <?php foreach ($biayaBulanan as $nomorBulan => $biaya): ?>
+                  <?= $namaBulan[$nomorBulan - 1] ?>: <?= htmlspecialchars($formatRupiah($biaya), ENT_QUOTES, 'UTF-8') ?>;
+                <?php endforeach; ?>
+              </p>
+            <?php endif; ?>
           </div>
         </div>
       </div>
     </main>
   </div>
-  <script src="../assets/js/common-ui.js"></script>
-  <script src="../assets/js/dashboard.js?v=<?= filemtime(__DIR__ . '/../assets/js/dashboard.js') ?>"></script>
+  </div>
+  <script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.9/dist/js/bootstrap.bundle.min.js" integrity="sha384-WyOxWvTyr1QaMPfiPJSv76iReVthorl5uWlFtZPyK0IEB0hGzo9y5Bp9mYanr8Bu" crossorigin="anonymous"></script>
 </body>
 </html>

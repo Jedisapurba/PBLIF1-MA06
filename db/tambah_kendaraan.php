@@ -1,30 +1,30 @@
 <?php
-
-require_once __DIR__ . '/kendaraan_api.php';
+require_once __DIR__ . '/auth.php';
 require_once __DIR__ . '/koneksi.php';
 
-api_require('POST', 'csrf_kendaraan');
-$data = kendaraan_api_validated_data();
+wajib_login();
+if ($_SERVER['REQUEST_METHOD'] !== 'POST') {
+    header('Location: ../user/kendaraan.php');
+    exit;
+}
+
+$db = koneksi_database();
+$query = $db->prepare(
+    'INSERT INTO kendaraan (id_pengguna, no_polisi, merk, tipe, tahun)
+     VALUES (?, ?, ?, ?, ?)'
+);
 
 try {
-    $query = koneksi_database()->prepare(
-        'INSERT INTO kendaraan (id_pengguna, no_polisi, merk, tipe, tahun)
-         VALUES (:pengguna, :polisi, :nama, :jenis, :tahun)'
-    );
     $query->execute([
-        'pengguna' => (int) (pengguna_login()['id_pengguna'] ?? 0),
-        'polisi' => $data['polisi'],
-        'nama' => $data['nama'],
-        'jenis' => $data['jenis'],
-        'tahun' => $data['tahun'],
+        pengguna_id_login(),
+        strtoupper(trim((string) ($_POST['polisi'] ?? ''))),
+        trim((string) ($_POST['nama'] ?? '')),
+        trim((string) ($_POST['jenis'] ?? '')),
+        (int) ($_POST['tahun'] ?? 0),
     ]);
-
-    api_response(['message' => 'Kendaraan berhasil ditambahkan.'], 201);
+    header('Location: ../user/kendaraan.php?status=tambah');
 } catch (PDOException $exception) {
-    if ($exception->getCode() === '23000') {
-        api_response(['message' => 'Nomor polisi tersebut sudah terdaftar.'], 409);
-    }
-
-    error_log('Vehicle create database error: ' . $exception->getMessage());
-    api_response(['message' => 'Kendaraan tidak dapat disimpan.'], 500);
+    error_log($exception->getMessage());
+    header('Location: ../user/kendaraan.php?status=' . ($exception->getCode() === '23000' ? 'duplikat' : 'gagal'));
 }
+exit;

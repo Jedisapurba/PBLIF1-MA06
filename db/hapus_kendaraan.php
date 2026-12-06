@@ -1,34 +1,27 @@
 <?php
-
-require_once __DIR__ . '/kendaraan_api.php';
+require_once __DIR__ . '/auth.php';
 require_once __DIR__ . '/koneksi.php';
 
-api_require('POST', 'csrf_kendaraan');
-$id = api_post_id('ID kendaraan tidak valid.');
-
-try {
-    $query = koneksi_database()->prepare(
-        'DELETE FROM kendaraan
-         WHERE id_kendaraan = :id AND id_pengguna = :pengguna'
-    );
-    $query->execute([
-        'id' => $id,
-        'pengguna' => (int) (pengguna_login()['id_pengguna'] ?? 0),
-    ]);
-
-    if ($query->rowCount() === 0) {
-        api_response(['message' => 'Kendaraan tidak ditemukan.'], 404);
-    }
-
-    api_response(['message' => 'Kendaraan berhasil dihapus.']);
-} catch (PDOException $exception) {
-    if ($exception->getCode() === '23000') {
-        api_response(
-            ['message' => 'Kendaraan tidak dapat dihapus karena masih memiliki data servis kendaraan.'],
-            409
-        );
-    }
-
-    error_log('Vehicle delete database error: ' . $exception->getMessage());
-    api_response(['message' => 'Kendaraan tidak dapat dihapus.'], 500);
+wajib_login();
+if ($_SERVER['REQUEST_METHOD'] !== 'POST') {
+    header('Location: ../user/kendaraan.php');
+    exit;
 }
+
+$db = koneksi_database();
+$id = (int) ($_POST['id'] ?? 0);
+$check = $db->prepare(
+    'SELECT COUNT(*) FROM servis s
+     JOIN kendaraan k ON k.id_kendaraan = s.id_kendaraan
+     WHERE k.id_kendaraan = ? AND k.id_pengguna = ?'
+);
+$check->execute([$id, pengguna_id_login()]);
+if ((int) $check->fetchColumn() > 0) {
+    header('Location: ../user/kendaraan.php?status=digunakan');
+    exit;
+}
+
+$query = $db->prepare('DELETE FROM kendaraan WHERE id_kendaraan = ? AND id_pengguna = ?');
+$query->execute([$id, pengguna_id_login()]);
+header('Location: ../user/kendaraan.php?status=' . ($query->rowCount() ? 'hapus' : 'tidak_ditemukan'));
+exit;
