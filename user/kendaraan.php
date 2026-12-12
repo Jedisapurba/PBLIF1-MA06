@@ -1,261 +1,278 @@
 <?php
-require_once __DIR__ . '/../db/auth.php';
-require_once __DIR__ . '/../db/koneksi.php';
+session_start();
+include '../db/koneksi.php';
 
-wajib_login();
-$penggunaAktif = pengguna_login();
-$penggunaId = pengguna_id_login();
-$db = koneksi_database();
+// Halaman ini hanya untuk pengguna yang sudah login
+if (!isset($_SESSION['id_pengguna'])) {
+    header("Location: ../index.php");
+    exit;
+}
+$id_pengguna = (int) $_SESSION['id_pengguna'];
+$nama_pengguna = $_SESSION['nama'];
 
-$query = $db->prepare(
-    'SELECT id_kendaraan, no_polisi, merk, tipe, tahun
-     FROM kendaraan
-     WHERE id_pengguna = ?
-     ORDER BY id_kendaraan DESC'
-);
-$query->execute([$penggunaId]);
-$kendaraan = $query->fetchAll();
-
-$edit = null;
-if (isset($_GET['edit'])) {
-    $query = $db->prepare(
-        'SELECT id_kendaraan, no_polisi, merk, tipe, tahun
-         FROM kendaraan
-         WHERE id_kendaraan = ? AND id_pengguna = ?'
-    );
-    $query->execute([(int) $_GET['edit'], $penggunaId]);
-    $edit = $query->fetch() ?: null;
+function h($teks) {
+    return htmlspecialchars($teks);
+}
+function sel($a, $b) {
+    return $a == $b ? " selected" : "";
 }
 
-$pesan = [
-    'tambah' => 'Kendaraan berhasil ditambahkan.',
-    'ubah' => 'Kendaraan berhasil diubah.',
-    'hapus' => 'Kendaraan berhasil dihapus.',
-    'duplikat' => 'Nomor polisi sudah digunakan.',
-    'digunakan' => 'Kendaraan masih memiliki catatan servis.',
-    'tidak_ditemukan' => 'Kendaraan tidak ditemukan.',
-    'gagal' => 'Kendaraan gagal disimpan. Periksa kembali datanya.',
-];
-$status = $_GET['status'] ?? '';
+// Pesan sekali tampil (setelah redirect dari db/)
+$flash = null;
+if (isset($_SESSION['flash'])) {
+    $flash = $_SESSION['flash'];
+    unset($_SESSION['flash']);
+}
+
+// ===== Daftar kendaraan (cari + filter jenis) =====
+$cari = isset($_GET['cari']) ? trim($_GET['cari']) : "";
+$f_jenis = isset($_GET['jenis']) ? $_GET['jenis'] : "";
+
+$sql = "SELECT * FROM kendaraan WHERE id_pengguna = $id_pengguna";
+if ($cari != "") {
+    $c = mysqli_real_escape_string($koneksi, $cari);
+    $sql .= " AND (merk LIKE '%$c%' OR no_polisi LIKE '%$c%')";
+}
+if ($f_jenis == "Mobil" || $f_jenis == "Motor") {
+    $sql .= " AND tipe = '$f_jenis'";
+} else {
+    $f_jenis = "";
+}
+$sql .= " ORDER BY id_kendaraan";
+$query = mysqli_query($koneksi, $sql);
+
+$daftar = array();
+while ($d = mysqli_fetch_assoc($query)) {
+    $daftar[] = $d;
+}
 ?>
-<!doctype html>
+<!DOCTYPE html>
 <html lang="id">
 <head>
-  <meta charset="utf-8">
+  <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
-  <title>Data Kendaraan | Servis Kendaraan Pribadi</title>
-  <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.9/dist/css/bootstrap.min.css" rel="stylesheet" integrity="sha384-yEPZ7jP9S0QKiUQ0m3jjsO4ProIW7wvR9gXkI7JOGa2XVsw53Yke2bsdkBbjmmiX" crossorigin="anonymous">
-  <link href="../assets/css/theme.css?v=<?= filemtime(__DIR__ . '/../assets/css/theme.css') ?>" rel="stylesheet">
+  <title>Data Kendaraan - Servis Kendaraan Pribadi</title>
+  <link rel="icon" href="../assets/img/logo.svg">
+  <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/css/bootstrap.min.css" rel="stylesheet">
+  <link href="../assets/css/style.css" rel="stylesheet">
 </head>
 <body class="bg-body-tertiary">
-  <?php require __DIR__ . '/topbar.php'; ?>
-  <div class="container-fluid">
-    <div class="row app-page-layout">
-      <?php $menuAktif = 'kendaraan'; require __DIR__ . '/sidebar.php'; ?>
-      <main id="konten" class="app-main col-12 p-3 p-md-4">
-        <div class="app-content">
-          <h1 class="h2 fw-bold mb-1">Data Kendaraan</h1>
-          <nav aria-label="breadcrumb">
-            <ol class="breadcrumb small mb-4">
-              <li class="breadcrumb-item"><a href="dashboard.php">Beranda</a></li>
-              <li class="breadcrumb-item">Data Master</li>
-              <li class="breadcrumb-item active" aria-current="page">Kendaraan</li>
-            </ol>
-          </nav>
 
-          <section aria-label="Daftar kendaraan">
-            <div class="d-flex flex-column flex-md-row gap-2 align-items-md-center mb-4">
-              <button class="btn btn-primary px-4" type="button" data-bs-toggle="modal" data-bs-target="#modalKendaraan">
-                <span aria-hidden="true">+</span> Tambah Data
-              </button>
-              <button class="btn btn-outline-secondary px-4" type="button" id="btnFilter" data-bs-toggle="collapse" data-bs-target="#panelFilter" aria-expanded="false" aria-controls="panelFilter">
-                Filter
-              </button>
-              <div class="flex-grow-1 filter-search">
-                <label for="cariKendaraan" class="visually-hidden">Cari nama atau nomor polisi</label>
-                <input type="search" class="form-control" id="cariKendaraan" placeholder="Cari nama / plat...">
-              </div>
-            </div>
+  <!-- Topbar -->
+  <header class="bg-white border-bottom d-flex align-items-center justify-content-between px-3 py-2">
+    <a href="dashboard.php" class="d-flex align-items-center gap-2 text-decoration-none text-dark fw-semibold">
+      <img src="../assets/img/logo.svg" alt="Logo" width="36" height="36" class="rounded-2">
+      Servis Kendaraan Pribadi
+    </a>
+    <button class="btn btn-light border btn-sm px-3 py-2" type="button"><?php echo h($nama_pengguna); ?></button>
+  </header>
 
-            <div class="collapse mb-3" id="panelFilter">
-              <div class="card">
-                <div class="card-body">
-                  <div class="row g-3 align-items-end">
-                    <div class="col-12 col-sm-6 col-lg-4">
-                      <label for="filterJenis" class="form-label fw-semibold">Jenis Kendaraan</label>
-                      <select class="form-select" id="filterJenis">
-                        <option value="">Semua jenis</option>
-                        <option value="Motor">Motor</option>
-                        <option value="Mobil">Mobil</option>
-                      </select>
-                    </div>
-                    <div class="col-auto">
-                      <button class="btn btn-outline-secondary" type="button" id="btnResetFilter">Reset filter</button>
-                    </div>
-                  </div>
-                </div>
-              </div>
-            </div>
+  <div class="d-flex flex-column flex-md-row">
+    <!-- Sidebar -->
+    <aside class="sidebar flex-shrink-0 p-2 min-vh-100">
+      <ul class="nav flex-column gap-1">
+        <li><a class="nav-link px-3 py-2" href="dashboard.php">Dashboard</a></li>
+        <li class="small text-uppercase px-3 pt-2 text-white">Data Master</li>
+        <li><a class="nav-link px-4 py-2 active" href="kendaraan.php">Kendaraan</a></li>
+        <li><a class="nav-link px-4 py-2" href="jenis-servis.php">Jenis Servis</a></li>
+        <li class="small text-uppercase px-3 pt-2 text-white">Transaksi</li>
+        <li><a class="nav-link px-4 py-2" href="servis.php">Servis Kendaraan</a></li>
+        <li class="small text-uppercase px-3 pt-2 text-white">Laporan</li>
+        <li><a class="nav-link px-4 py-2" href="laporan.php">Rekap Biaya</a></li>
+        <li class="mt-3"><a class="nav-link px-3 py-2" href="../db/logout.php">Logout</a></li>
+      </ul>
+    </aside>
 
-            <?php if (isset($pesan[$status])): ?>
-              <div class="alert alert-info" role="status"><?= htmlspecialchars($pesan[$status], ENT_QUOTES, 'UTF-8') ?></div>
-            <?php endif; ?>
+    <!-- Konten -->
+    <main class="flex-grow-1 px-3 px-lg-5 py-4">
+      <h1 class="fw-bold mb-1">Data Kendaraan</h1>
+      <nav aria-label="breadcrumb">
+        <ol class="breadcrumb mb-3">
+          <li class="breadcrumb-item"><a href="dashboard.php">Beranda</a></li>
+          <li class="breadcrumb-item">Data Master</li>
+          <li class="breadcrumb-item active" aria-current="page">Kendaraan</li>
+        </ol>
+      </nav>
 
-            <div class="card">
-              <div class="table-responsive">
-                <table class="table table-hover align-middle mb-0 table-vehicles">
-                  <caption class="visually-hidden">Daftar kendaraan yang terdaftar</caption>
-                  <thead>
-                    <tr>
-                      <th scope="col">No</th>
-                      <th scope="col">Nama Kendaraan</th>
-                      <th scope="col">Jenis</th>
-                      <th scope="col">No. Polisi</th>
-                      <th scope="col">Tahun</th>
-                      <th scope="col">Aksi</th>
-                    </tr>
-                  </thead>
-                  <tbody id="bodyKendaraan">
-                    <?php if (!$kendaraan): ?>
-                      <tr><td colspan="6" class="text-center text-body-secondary py-4">Belum ada data kendaraan.</td></tr>
-                    <?php else: ?>
-                      <?php foreach ($kendaraan as $index => $item): ?>
-                        <tr
-                          data-search="<?= htmlspecialchars($item['merk'] . ' ' . $item['no_polisi'], ENT_QUOTES, 'UTF-8') ?>"
-                          data-jenis="<?= htmlspecialchars($item['tipe'], ENT_QUOTES, 'UTF-8') ?>">
-                          <td><?= $index + 1 ?></td>
-                          <td><?= htmlspecialchars($item['merk'], ENT_QUOTES, 'UTF-8') ?></td>
-                          <td><?= htmlspecialchars($item['tipe'], ENT_QUOTES, 'UTF-8') ?></td>
-                          <td><?= htmlspecialchars($item['no_polisi'], ENT_QUOTES, 'UTF-8') ?></td>
-                          <td><?= htmlspecialchars((string) $item['tahun'], ENT_QUOTES, 'UTF-8') ?></td>
-                          <td>
-                            <div class="d-inline-flex gap-2">
-                              <button
-                                class="btn btn-sm btn-outline-primary"
-                                type="button"
-                                data-kendaraan-action="lihat"
-                                data-bs-toggle="modal"
-                                data-bs-target="#modalDetail"
-                                data-nama="<?= htmlspecialchars($item['merk'], ENT_QUOTES, 'UTF-8') ?>"
-                                data-jenis="<?= htmlspecialchars($item['tipe'], ENT_QUOTES, 'UTF-8') ?>"
-                                data-polisi="<?= htmlspecialchars($item['no_polisi'], ENT_QUOTES, 'UTF-8') ?>"
-                                data-tahun="<?= (int) $item['tahun'] ?>">Lihat</button>
-                              <a class="btn btn-sm btn-outline-secondary" href="?edit=<?= (int) $item['id_kendaraan'] ?>">Edit</a>
-                              <button
-                                class="btn btn-sm btn-outline-danger"
-                                type="button"
-                                data-kendaraan-action="hapus"
-                                data-bs-toggle="modal"
-                                data-bs-target="#modalHapus"
-                                data-id="<?= (int) $item['id_kendaraan'] ?>"
-                                data-nama="<?= htmlspecialchars($item['merk'], ENT_QUOTES, 'UTF-8') ?>"
-                                data-polisi="<?= htmlspecialchars($item['no_polisi'], ENT_QUOTES, 'UTF-8') ?>">Hapus</button>
-                            </div>
-                          </td>
-                        </tr>
-                      <?php endforeach; ?>
-                      <tr id="barisTidakDitemukan" class="d-none">
-                        <td colspan="6" class="text-center text-body-secondary py-4">Data kendaraan tidak ditemukan.</td>
-                      </tr>
-                    <?php endif; ?>
-                  </tbody>
-                </table>
-              </div>
-            </div>
-            <p id="statusKendaraan" class="visually-hidden" role="status" aria-live="polite"></p>
-          </section>
+      <?php if ($flash) { ?>
+        <div class="alert alert-<?php echo $flash[0]; ?> alert-dismissible py-2">
+          <?php echo h($flash[1]); ?>
+          <button type="button" class="btn-close py-2" data-bs-dismiss="alert"></button>
         </div>
-      </main>
-    </div>
-  </div>
+      <?php } ?>
 
-  <div class="modal fade" id="modalKendaraan" tabindex="-1" aria-labelledby="judulModalKendaraan" aria-hidden="true">
-    <div class="modal-dialog modal-dialog-centered">
-      <div class="modal-content">
-        <form method="post" action="../db/<?= $edit ? 'ubah_kendaraan.php' : 'tambah_kendaraan.php' ?>">
-          <div class="modal-header">
-            <h2 class="modal-title fs-5 fw-bold" id="judulModalKendaraan"><?= $edit ? 'Edit Kendaraan' : 'Tambah Kendaraan' ?></h2>
-            <button class="btn-close" type="button" data-bs-dismiss="modal" aria-label="Tutup"></button>
-          </div>
-          <div class="modal-body">
-            <?php if ($edit): ?>
-              <input type="hidden" name="id" value="<?= (int) $edit['id_kendaraan'] ?>">
-            <?php endif; ?>
-            <div class="mb-3">
-              <label for="nama" class="form-label">Nama Kendaraan</label>
-              <input class="form-control" id="nama" name="nama" type="text" placeholder="Contoh: Honda Beat" maxlength="50" required value="<?= htmlspecialchars($edit['merk'] ?? '', ENT_QUOTES, 'UTF-8') ?>">
-            </div>
-            <div class="mb-3">
-              <label for="jenis" class="form-label">Jenis Kendaraan</label>
-              <select class="form-select" id="jenis" name="jenis" required>
-                <option value="">Pilih jenis kendaraan</option>
-                <option value="Motor" <?= ($edit['tipe'] ?? '') === 'Motor' ? 'selected' : '' ?>>Motor</option>
-                <option value="Mobil" <?= ($edit['tipe'] ?? '') === 'Mobil' ? 'selected' : '' ?>>Mobil</option>
+      <!-- Toolbar + filter (dikirim lewat GET) -->
+      <form method="get" action="kendaraan.php">
+        <div class="d-flex flex-wrap gap-2 mb-3">
+          <button type="button" class="btn btn-primary" data-bs-toggle="modal" data-bs-target="#modal-tambah">+ Tambah Data</button>
+          <button type="button" class="btn btn-outline-secondary" data-bs-toggle="collapse" data-bs-target="#panel-filter">Filter</button>
+          <input type="search" class="form-control w-auto" name="cari" value="<?php echo h($cari); ?>" placeholder="Cari nama / plat..." style="min-width: 360px">
+        </div>
+
+        <div class="collapse<?php echo $f_jenis != "" ? " show" : ""; ?>" id="panel-filter">
+          <div class="card mb-3"><div class="card-body">
+            <label for="f-jenis" class="form-label fw-semibold">Jenis Kendaraan</label>
+            <div class="d-flex gap-2">
+              <select class="form-select w-auto" id="f-jenis" name="jenis" style="min-width: 445px">
+                <option value="">Semua jenis</option>
+                <option<?php echo sel($f_jenis, "Mobil"); ?>>Mobil</option>
+                <option<?php echo sel($f_jenis, "Motor"); ?>>Motor</option>
               </select>
+              <button type="submit" class="btn btn-primary">Terapkan</button>
+              <a href="kendaraan.php" class="btn btn-outline-secondary">Reset filter</a>
             </div>
-            <div class="mb-3">
-              <label for="polisi" class="form-label">No. Polisi</label>
-              <input class="form-control text-uppercase" id="polisi" name="polisi" type="text" placeholder="Contoh: B 1234 XYZ" maxlength="15" required value="<?= htmlspecialchars($edit['no_polisi'] ?? '', ENT_QUOTES, 'UTF-8') ?>">
-            </div>
-            <div>
-              <label for="tahun" class="form-label">Tahun</label>
-              <input class="form-control" id="tahun" name="tahun" type="number" placeholder="Contoh: 2022" min="1901" max="2050" required value="<?= htmlspecialchars((string) ($edit['tahun'] ?? ''), ENT_QUOTES, 'UTF-8') ?>">
-            </div>
-          </div>
-          <div class="modal-footer">
-            <button class="btn btn-outline-secondary" type="button" data-bs-dismiss="modal">Batal</button>
-            <button class="btn btn-primary" type="submit">Simpan</button>
-          </div>
-        </form>
+          </div></div>
+        </div>
+      </form>
+
+      <!-- Tabel -->
+      <div class="card overflow-hidden">
+        <div class="table-responsive" style="max-height: 420px">
+          <table class="table table-hover align-middle mb-0">
+            <thead class="table-light">
+              <tr>
+                <th class="ps-3">No</th><th>Nama Kendaraan</th><th>Jenis</th><th>No. Polisi</th><th>Tahun</th><th class="text-center">Aksi</th>
+              </tr>
+            </thead>
+            <tbody>
+              <?php foreach ($daftar as $no => $d) { ?>
+                <tr>
+                  <td class="ps-3"><?php echo $no + 1; ?></td>
+                  <td><?php echo h($d['merk']); ?></td>
+                  <td><?php echo h($d['tipe']); ?></td>
+                  <td><?php echo h($d['no_polisi']); ?></td>
+                  <td><?php echo $d['tahun']; ?></td>
+                  <td class="text-center">
+                    <button type="button" class="btn btn-outline-primary btn-sm" data-bs-toggle="modal" data-bs-target="#lihat-<?php echo $d['id_kendaraan']; ?>">Lihat</button>
+                    <button type="button" class="btn btn-outline-secondary btn-sm" data-bs-toggle="modal" data-bs-target="#edit-<?php echo $d['id_kendaraan']; ?>">Edit</button>
+                    <button type="button" class="btn btn-outline-danger btn-sm" data-bs-toggle="modal" data-bs-target="#hapus-<?php echo $d['id_kendaraan']; ?>">Hapus</button>
+                  </td>
+                </tr>
+              <?php } ?>
+              <?php if (count($daftar) == 0) { ?>
+                <tr><td colspan="6" class="text-center text-secondary py-4">Tidak ada data.</td></tr>
+              <?php } ?>
+            </tbody>
+          </table>
+        </div>
       </div>
-    </div>
+    </main>
   </div>
 
-  <div class="modal fade" id="modalDetail" tabindex="-1" aria-labelledby="judulDetail" aria-hidden="true">
-    <div class="modal-dialog modal-dialog-centered">
-      <div class="modal-content">
+  <!-- Modal Tambah -->
+  <div class="modal fade" id="modal-tambah" tabindex="-1">
+    <div class="modal-dialog modal-dialog-centered"><div class="modal-content">
+      <form method="post" action="../db/tambah_kendaraan.php">
         <div class="modal-header">
-          <h2 class="modal-title fs-5 fw-bold" id="judulDetail">Detail Kendaraan</h2>
-          <button class="btn-close" type="button" data-bs-dismiss="modal" aria-label="Tutup"></button>
+          <h5 class="modal-title fw-semibold">Tambah Kendaraan</h5>
+          <button type="button" class="btn-close" data-bs-dismiss="modal"></button>
         </div>
-        <dl class="modal-body row mb-0">
-          <dt class="col-5">Nama Kendaraan</dt><dd class="col-7" id="detailNama"></dd>
-          <dt class="col-5">Jenis</dt><dd class="col-7" id="detailJenis"></dd>
-          <dt class="col-5">No. Polisi</dt><dd class="col-7" id="detailPolisi"></dd>
-          <dt class="col-5">Tahun</dt><dd class="col-7 mb-0" id="detailTahun"></dd>
+        <div class="modal-body">
+          <div class="mb-3">
+            <label for="t-nama" class="form-label">Nama Kendaraan</label>
+            <input type="text" class="form-control" id="t-nama" name="nama" maxlength="50" required>
+          </div>
+          <div class="mb-3">
+            <label for="t-jenis" class="form-label">Jenis Kendaraan</label>
+            <select class="form-select" id="t-jenis" name="jenis" required>
+              <option value="">Pilih jenis</option>
+              <option>Mobil</option>
+              <option>Motor</option>
+            </select>
+          </div>
+          <div class="mb-3">
+            <label for="t-plat" class="form-label">No. Polisi</label>
+            <input type="text" class="form-control" id="t-plat" name="plat" maxlength="15" required>
+          </div>
+          <div class="mb-3">
+            <label for="t-tahun" class="form-label">Tahun</label>
+            <input type="number" class="form-control" id="t-tahun" name="tahun" min="1901" max="2155" required>
+          </div>
+        </div>
+        <div class="modal-footer">
+          <button type="button" class="btn btn-outline-secondary" data-bs-dismiss="modal">Batal</button>
+          <button type="submit" class="btn btn-primary">Simpan</button>
+        </div>
+      </form>
+    </div></div>
+  </div>
+
+  <!-- Modal Lihat / Edit / Hapus: satu set untuk setiap baris -->
+  <?php foreach ($daftar as $d) { $id = $d['id_kendaraan']; ?>
+
+  <div class="modal fade" id="lihat-<?php echo $id; ?>" tabindex="-1">
+    <div class="modal-dialog modal-dialog-centered"><div class="modal-content">
+      <div class="modal-header"><h5 class="modal-title fw-semibold">Detail Kendaraan</h5><button type="button" class="btn-close" data-bs-dismiss="modal"></button></div>
+      <div class="modal-body">
+        <dl class="row mb-0">
+          <dt class="col-sm-4">Nama Kendaraan</dt><dd class="col-sm-8 mb-1"><?php echo h($d['merk']); ?></dd>
+          <dt class="col-sm-4">Jenis</dt><dd class="col-sm-8 mb-1"><?php echo h($d['tipe']); ?></dd>
+          <dt class="col-sm-4">No. Polisi</dt><dd class="col-sm-8 mb-1"><?php echo h($d['no_polisi']); ?></dd>
+          <dt class="col-sm-4">Tahun</dt><dd class="col-sm-8 mb-1"><?php echo $d['tahun']; ?></dd>
         </dl>
       </div>
-    </div>
+    </div></div>
   </div>
 
-  <div class="modal fade" id="modalHapus" tabindex="-1" aria-labelledby="judulHapus" aria-hidden="true">
-    <div class="modal-dialog modal-dialog-centered">
-      <div class="modal-content">
-        <form method="post" action="../db/hapus_kendaraan.php" id="formHapus">
-          <div class="modal-header">
-            <h2 class="modal-title fs-5 fw-bold" id="judulHapus">Hapus Kendaraan</h2>
-            <button class="btn-close" type="button" data-bs-dismiss="modal" aria-label="Tutup"></button>
+  <div class="modal fade" id="edit-<?php echo $id; ?>" tabindex="-1">
+    <div class="modal-dialog modal-dialog-centered"><div class="modal-content">
+      <form method="post" action="../db/edit_kendaraan.php">
+        <input type="hidden" name="id" value="<?php echo $id; ?>">
+        <div class="modal-header">
+          <h5 class="modal-title fw-semibold">Edit Kendaraan</h5>
+          <button type="button" class="btn-close" data-bs-dismiss="modal"></button>
+        </div>
+        <div class="modal-body">
+          <div class="mb-3">
+            <label for="e<?php echo $id; ?>-nama" class="form-label">Nama Kendaraan</label>
+            <input type="text" class="form-control" id="e<?php echo $id; ?>-nama" name="nama" value="<?php echo h($d['merk']); ?>" maxlength="50" required>
           </div>
-          <div class="modal-body">
-            <input type="hidden" name="id" id="kendaraanHapusId">
-            <p>Anda yakin ingin menghapus data kendaraan berikut?</p>
-            <div class="small text-body-secondary mb-1">Kendaraan yang akan dihapus</div>
-            <div class="bg-body-tertiary border rounded px-3 py-2 mb-3" id="hapusRingkas"></div>
-            <p class="text-danger small mb-0">Tindakan ini tidak dapat dibatalkan.</p>
+          <div class="mb-3">
+            <label for="e<?php echo $id; ?>-jenis" class="form-label">Jenis Kendaraan</label>
+            <select class="form-select" id="e<?php echo $id; ?>-jenis" name="jenis" required>
+              <option value="">Pilih jenis</option>
+              <option<?php echo sel($d['tipe'], "Mobil"); ?>>Mobil</option>
+              <option<?php echo sel($d['tipe'], "Motor"); ?>>Motor</option>
+            </select>
           </div>
-          <div class="modal-footer">
-            <button class="btn btn-outline-secondary" type="button" data-bs-dismiss="modal">Batal</button>
-            <button class="btn btn-danger" type="submit">Hapus</button>
+          <div class="mb-3">
+            <label for="e<?php echo $id; ?>-plat" class="form-label">No. Polisi</label>
+            <input type="text" class="form-control" id="e<?php echo $id; ?>-plat" name="plat" value="<?php echo h($d['no_polisi']); ?>" maxlength="15" required>
           </div>
-        </form>
-      </div>
-    </div>
+          <div class="mb-3">
+            <label for="e<?php echo $id; ?>-tahun" class="form-label">Tahun</label>
+            <input type="number" class="form-control" id="e<?php echo $id; ?>-tahun" name="tahun" value="<?php echo $d['tahun']; ?>" min="1901" max="2155" required>
+          </div>
+        </div>
+        <div class="modal-footer">
+          <button type="button" class="btn btn-outline-secondary" data-bs-dismiss="modal">Batal</button>
+          <button type="submit" class="btn btn-primary">Simpan</button>
+        </div>
+      </form>
+    </div></div>
   </div>
 
-  <script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.9/dist/js/bootstrap.bundle.min.js" integrity="sha384-WyOxWvTyr1QaMPfiPJSv76iReVthorl5uWlFtZPyK0IEB0hGzo9y5Bp9mYanr8Bu" crossorigin="anonymous"></script>
-  <script src="../assets/js/kendaraan.js?v=<?= filemtime(__DIR__ . '/../assets/js/kendaraan.js') ?>"></script>
-  <?php if ($edit): ?>
-    <script>document.addEventListener('DOMContentLoaded', () => bootstrap.Modal.getOrCreateInstance(document.getElementById('modalKendaraan')).show());</script>
-  <?php endif; ?>
+  <div class="modal fade" id="hapus-<?php echo $id; ?>" tabindex="-1">
+    <div class="modal-dialog modal-dialog-centered"><div class="modal-content">
+      <form method="post" action="../db/hapus_kendaraan.php">
+        <input type="hidden" name="id" value="<?php echo $id; ?>">
+        <div class="modal-header"><h5 class="modal-title fw-semibold">Hapus Kendaraan</h5><button type="button" class="btn-close" data-bs-dismiss="modal"></button></div>
+        <div class="modal-body">
+          <p>Anda yakin ingin menghapus data kendaraan berikut?</p>
+          <div class="small text-secondary mb-1">Kendaraan yang akan dihapus</div>
+          <div class="bg-body-tertiary border rounded p-2 px-3 mb-3"><?php echo h($d['merk'] . " — " . $d['no_polisi']); ?></div>
+          <div class="small text-danger">Tindakan ini tidak dapat dibatalkan.</div>
+        </div>
+        <div class="modal-footer">
+          <button type="button" class="btn btn-outline-secondary" data-bs-dismiss="modal">Batal</button>
+          <button type="submit" class="btn btn-danger">Hapus</button>
+        </div>
+      </form>
+    </div></div>
+  </div>
+
+  <?php } ?>
+
+  <script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/js/bootstrap.bundle.min.js"></script>
 </body>
 </html>

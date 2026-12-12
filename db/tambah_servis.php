@@ -1,29 +1,42 @@
 <?php
-require_once __DIR__ . '/auth.php';
-require_once __DIR__ . '/koneksi.php';
+// Proses tambah servis kendaraan (dipanggil dari servis.php)
+// Pengisian form diperiksa oleh browser (atribut HTML5: required, min, max, maxlength)
+session_start();
+include 'koneksi.php';
 
-wajib_login();
-if ($_SERVER['REQUEST_METHOD'] !== 'POST') {
-    header('Location: ../user/servis.php');
+// Hanya untuk pengguna yang sudah login dan hanya menerima kiriman form (POST)
+if (!isset($_SESSION['id_pengguna'])) {
+    header("Location: ../index.php");
     exit;
 }
+if ($_SERVER['REQUEST_METHOD'] != 'POST') {
+    header("Location: ../user/servis.php");
+    exit;
+}
+$id_pengguna = (int) $_SESSION['id_pengguna'];
 
-$query = koneksi_database()->prepare(
-    'INSERT INTO servis (id_kendaraan, id_jenis, tanggal, kilometer, bengkel, biaya, catatan)
-     SELECT k.id_kendaraan, j.id_jenis, ?, ?, ?, ?, ?
-     FROM kendaraan k
-     JOIN jenis_servis j ON j.id_jenis = ?
-     WHERE k.id_kendaraan = ? AND k.id_pengguna = ?'
-);
-$query->execute([
-    (string) ($_POST['tanggal'] ?? ''),
-    (int) ($_POST['km'] ?? 0),
-    trim((string) ($_POST['bengkel'] ?? '')),
-    trim((string) ($_POST['biaya'] ?? '0')),
-    trim((string) ($_POST['catatan'] ?? '')),
-    (int) ($_POST['jenis'] ?? 0),
-    (int) ($_POST['kendaraan'] ?? 0),
-    pengguna_id_login(),
-]);
-header('Location: ../user/servis.php?status=' . ($query->rowCount() ? 'tambah' : 'tidak_ditemukan'));
+$id_k = (int) $_POST['kendaraan'];
+$id_j = (int) $_POST['jenis'];
+$tanggal = $_POST['tanggal'];
+$km = (int) $_POST['km'];
+$bengkel = trim($_POST['bengkel']);
+$biaya = $_POST['biaya'];
+$catatan = trim($_POST['catatan']);
+
+// INSERT ... SELECT: baris hanya dibuat jika kendaraan tersebut milik pengguna ini
+try {
+    $stmt = mysqli_prepare($koneksi, "INSERT INTO servis (id_kendaraan, id_jenis, tanggal, kilometer, bengkel, biaya, catatan)
+        SELECT id_kendaraan, ?, ?, ?, ?, ?, ? FROM kendaraan WHERE id_kendaraan = ? AND id_pengguna = ?");
+    mysqli_stmt_bind_param($stmt, "isisssii", $id_j, $tanggal, $km, $bengkel, $biaya, $catatan, $id_k, $id_pengguna);
+    mysqli_stmt_execute($stmt);
+    if (mysqli_stmt_affected_rows($stmt) > 0) {
+        $_SESSION['flash'] = array('success', 'Data servis berhasil ditambahkan.');
+    } else {
+        $_SESSION['flash'] = array('danger', 'Kendaraan tidak ditemukan.');
+    }
+} catch (mysqli_sql_exception $e) {
+    $_SESSION['flash'] = array('danger', 'Data gagal disimpan. Silakan coba lagi.');
+}
+header("Location: ../user/servis.php");
 exit;
+?>

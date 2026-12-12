@@ -1,0 +1,57 @@
+:root { 
+    --bs-primary: #c2410c; 
+    --bs-primary-rgb: 194,65,12; 
+    --bs-link-color: #c2410c; 
+    --bs-link-color-rgb: 194,65,12; 
+}
+
+.btn-primary { 
+    --bs-btn-bg:#c2410c; 
+    --bs-btn-border-color:#c2410c; 
+    --bs-btn-hover-bg:#9a3412; 
+    --bs-btn-hover-border-color:#9a3412; 
+    --bs-btn-active-bg:#9a3412; 
+    --bs-btn-active-border-color:#9a3412; 
+}
+
+.btn-outline-primary { 
+    --bs-btn-color:#c2410c; 
+    --bs-btn-border-color:#c2410c; 
+    --bs-btn-hover-bg:#c2410c; 
+    --bs-btn-hover-border-color:#c2410c; 
+    --bs-btn-active-bg:#c2410c; 
+    --bs-btn-active-border-color:#c2410c; 
+}
+
+.form-check-input:checked { 
+    background-color:#c2410c; 
+    border-color:#c2410c; 
+}
+
+.sidebar { 
+    background:#7c2d12; 
+    width:245px; 
+}
+
+.sidebar .nav-link { 
+    color:#fff; 
+    border-radius:.5rem; 
+}
+
+.sidebar .nav-link:hover { 
+    background:rgba(255,255,255,.1); 
+}
+
+.sidebar .nav-link.active { 
+    background:#c2410c; 
+}
+
+.table-hover { 
+    --bs-table-hover-bg:#fff7ed; 
+    --bs-table-hover-color:inherit; 
+}
+
+.row-total { 
+    --bs-table-bg:#fff7ed; 
+    border-top: 2px solid #c2410c; 
+}

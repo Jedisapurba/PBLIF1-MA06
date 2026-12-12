@@ -1,256 +1,226 @@
 <?php
-require_once __DIR__ . '/../db/auth.php';
-wajib_login();
-$penggunaAktif = pengguna_login();
-$idPengguna = (int) ($penggunaAktif['id_pengguna'] ?? 0);
+session_start();
+include '../db/koneksi.php';
+date_default_timezone_set('Asia/Jakarta');
 
-require_once __DIR__ . '/../db/koneksi.php';
+// Halaman ini hanya untuk pengguna yang sudah login
+if (!isset($_SESSION['id_pengguna'])) {
+    header("Location: ../index.php");
+    exit;
+}
+$id_pengguna = (int) $_SESSION['id_pengguna'];
+$nama_pengguna = $_SESSION['nama'];
 
-$kesalahanDatabase = false;
-$ringkasan = null;
-$servisTerakhir = null;
-$servisPerKendaraan = [];
-$biayaBulanan = array_fill(1, 12, 0);
+// 1. Total kendaraan milik pengguna
+$q = mysqli_query($koneksi, "SELECT COUNT(*) AS total FROM kendaraan WHERE id_pengguna = $id_pengguna");
+$total_kendaraan = mysqli_fetch_assoc($q)['total'];
 
-try {
-    $db = koneksi_database();
+// 2. Total biaya servis semua kendaraan milik pengguna
+$q = mysqli_query($koneksi, "SELECT COALESCE(SUM(s.biaya), 0) AS total
+    FROM servis s JOIN kendaraan k ON s.id_kendaraan = k.id_kendaraan
+    WHERE k.id_pengguna = $id_pengguna");
+$total_biaya = mysqli_fetch_assoc($q)['total'];
 
-    $queryRingkasan = $db->prepare(
-        'SELECT
-            (SELECT COUNT(*) FROM kendaraan WHERE id_pengguna = :pengguna_kendaraan) AS total_kendaraan,
-            COALESCE((
-                SELECT SUM(s.biaya)
-                FROM servis s
-                INNER JOIN kendaraan k ON k.id_kendaraan = s.id_kendaraan
-                WHERE k.id_pengguna = :pengguna_servis
-            ), 0) AS total_biaya'
-    );
-    $queryRingkasan->execute([
-        'pengguna_kendaraan' => $idPengguna,
-        'pengguna_servis' => $idPengguna,
-    ]);
-    $ringkasan = $queryRingkasan->fetch();
+// 3. Servis terakhir (paling baru)
+$q = mysqli_query($koneksi, "SELECT s.tanggal, j.nama_servis, k.merk, k.tipe
+    FROM servis s
+    JOIN kendaraan k ON s.id_kendaraan = k.id_kendaraan
+    JOIN jenis_servis j ON s.id_jenis = j.id_jenis
+    WHERE k.id_pengguna = $id_pengguna
+    ORDER BY s.tanggal DESC, s.id_servis DESC LIMIT 1");
+$servis_terakhir = mysqli_fetch_assoc($q);
 
-    $queryServisTerakhir = $db->prepare(
-        'SELECT s.tanggal, js.nama_servis, k.merk, k.tipe
-         FROM servis s
-         INNER JOIN kendaraan k ON k.id_kendaraan = s.id_kendaraan
-         INNER JOIN jenis_servis js ON js.id_jenis = s.id_jenis
-         WHERE k.id_pengguna = :pengguna
-         ORDER BY s.tanggal DESC, s.id_servis DESC
-         LIMIT 1'
-    );
-    $queryServisTerakhir->execute(['pengguna' => $idPengguna]);
-    $servisTerakhir = $queryServisTerakhir->fetch() ?: null;
-
-    $queryServisPerKendaraan = $db->prepare(
-        'SELECT
-            k.id_kendaraan,
-            k.no_polisi,
-            k.merk,
-            k.tipe,
-            s.tanggal,
-            s.kilometer,
-            js.nama_servis,
-            js.interval_km,
-            js.interval_bulan
-         FROM kendaraan k
-         LEFT JOIN servis s ON s.id_servis = (
-            SELECT s2.id_servis
-            FROM servis s2
-            WHERE s2.id_kendaraan = k.id_kendaraan
-            ORDER BY s2.tanggal DESC, s2.id_servis DESC
-            LIMIT 1
-         )
-         LEFT JOIN jenis_servis js ON js.id_jenis = s.id_jenis
-         WHERE k.id_pengguna = :pengguna
-         ORDER BY k.merk, k.tipe, k.no_polisi'
-    );
-    $queryServisPerKendaraan->execute(['pengguna' => $idPengguna]);
-    $servisPerKendaraan = $queryServisPerKendaraan->fetchAll();
-
-    $queryBiayaBulanan = $db->prepare(
-        'SELECT MONTH(s.tanggal) AS bulan, SUM(s.biaya) AS total_biaya
-         FROM servis s
-         INNER JOIN kendaraan k ON k.id_kendaraan = s.id_kendaraan
-         WHERE k.id_pengguna = :pengguna
-         GROUP BY MONTH(s.tanggal)'
-    );
-    $queryBiayaBulanan->execute(['pengguna' => $idPengguna]);
-
-    foreach ($queryBiayaBulanan->fetchAll() as $barisBiaya) {
-        $biayaBulanan[(int) $barisBiaya['bulan']] = (float) $barisBiaya['total_biaya'];
-    }
-} catch (PDOException $exception) {
-    error_log('Dashboard database error: ' . $exception->getMessage());
-    $kesalahanDatabase = true;
+// 4. Servis terakhir per kendaraan
+$daftar = array();
+$q = mysqli_query($koneksi, "SELECT * FROM kendaraan WHERE id_pengguna = $id_pengguna ORDER BY id_kendaraan");
+while ($k = mysqli_fetch_assoc($q)) {
+    $id_k = (int) $k['id_kendaraan'];
+    $q2 = mysqli_query($koneksi, "SELECT s.tanggal, s.kilometer, j.nama_servis, j.interval_km, j.interval_bulan
+        FROM servis s JOIN jenis_servis j ON s.id_jenis = j.id_jenis
+        WHERE s.id_kendaraan = $id_k
+        ORDER BY s.tanggal DESC, s.id_servis DESC LIMIT 1");
+    $k['servis'] = mysqli_fetch_assoc($q2);
+    $daftar[] = $k;
 }
 
-$formatRupiah = static function ($jumlah): string {
-    return 'Rp ' . number_format((float) $jumlah, 0, ',', '.');
-};
+// 5. Biaya servis per bulan pada tahun berjalan
+$tahun = date('Y');
+$biaya_bulan = array_fill(0, 12, 0);
+$q = mysqli_query($koneksi, "SELECT MONTH(s.tanggal) AS bulan, SUM(s.biaya) AS total
+    FROM servis s JOIN kendaraan k ON s.id_kendaraan = k.id_kendaraan
+    WHERE k.id_pengguna = $id_pengguna AND YEAR(s.tanggal) = $tahun
+    GROUP BY MONTH(s.tanggal)");
+while ($r = mysqli_fetch_assoc($q)) {
+    $biaya_bulan[$r['bulan'] - 1] = (float) $r['total'];
+}
 
-$formatTanggal = static function (string $tanggal): string {
-    return date('d/m/Y', strtotime($tanggal));
-};
-
-$namaBulan = ['Jan', 'Feb', 'Mar', 'Apr', 'Mei', 'Jun', 'Jul', 'Agu', 'Sep', 'Okt', 'Nov', 'Des'];
-$biayaMaksimum = max(1, max($biayaBulanan));
+// Helper format
+function rupiah($angka) {
+    return "Rp " . number_format($angka, 0, ',', '.');
+}
+function tanggal($tgl) {
+    return date('d/m/Y', strtotime($tgl));
+}
+function pengingat($s) {
+    if (!$s['interval_km'] && !$s['interval_bulan']) {
+        return "Interval servis belum ditentukan";
+    }
+    $bagian = array();
+    if ($s['interval_km']) {
+        $bagian[] = number_format($s['kilometer'] + $s['interval_km'], 0, ',', '.') . " km";
+    }
+    if ($s['interval_bulan']) {
+        $bagian[] = tanggal(date('Y-m-d', strtotime($s['tanggal'] . " +" . (int) $s['interval_bulan'] . " months")));
+    }
+    return "Servis berikutnya pada " . implode(" atau pada ", $bagian);
+}
 ?>
-<!doctype html>
+<!DOCTYPE html>
 <html lang="id">
 <head>
-  <meta charset="utf-8">
+  <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
-  <title>Dashboard | Servis Kendaraan Pribadi</title>
-  <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.9/dist/css/bootstrap.min.css" rel="stylesheet" integrity="sha384-yEPZ7jP9S0QKiUQ0m3jjsO4ProIW7wvR9gXkI7JOGa2XVsw53Yke2bsdkBbjmmiX" crossorigin="anonymous">
-  <link href="../assets/css/theme.css?v=<?= filemtime(__DIR__ . '/../assets/css/theme.css') ?>" rel="stylesheet">
+  <title>Dashboard - Servis Kendaraan Pribadi</title>
+  <link rel="icon" href="../assets/img/logo.svg">
+  <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/css/bootstrap.min.css" rel="stylesheet">
+  <link href="../assets/css/style.css" rel="stylesheet">
 </head>
 <body class="bg-body-tertiary">
-  <a class="visually-hidden-focusable position-absolute top-0 start-0 m-2 p-2 bg-white" href="#konten">Lewati ke konten</a>
 
-  <?php require __DIR__ . '/topbar.php'; ?>
+  <!-- Topbar -->
+  <header class="bg-white border-bottom d-flex align-items-center justify-content-between px-3 py-2">
+    <a href="dashboard.php" class="d-flex align-items-center gap-2 text-decoration-none text-dark fw-semibold">
+      <img src="../assets/img/logo.svg" alt="Logo" width="36" height="36" class="rounded-2">
+      Servis Kendaraan Pribadi
+    </a>
+    <button class="btn btn-light border btn-sm px-3 py-2" type="button"><?php echo htmlspecialchars($nama_pengguna); ?></button>
+  </header>
 
-  <div class="container-fluid">
-  <div class="row app-page-layout">
-    <?php $menuAktif = 'dashboard'; require __DIR__ . '/sidebar.php'; ?>
+  <div class="d-flex flex-column flex-md-row">
+    <!-- Sidebar -->
+    <aside class="sidebar flex-shrink-0 p-2 min-vh-100">
+      <ul class="nav flex-column gap-1">
+        <li><a class="nav-link px-3 py-2 active" href="dashboard.php">Dashboard</a></li>
+        <li class="small text-uppercase px-3 pt-2 text-white">Data Master</li>
+        <li><a class="nav-link px-4 py-2" href="kendaraan.php">Kendaraan</a></li>
+        <li><a class="nav-link px-4 py-2" href="jenis-servis.php">Jenis Servis</a></li>
+        <li class="small text-uppercase px-3 pt-2 text-white">Transaksi</li>
+        <li><a class="nav-link px-4 py-2" href="servis.php">Servis Kendaraan</a></li>
+        <li class="small text-uppercase px-3 pt-2 text-white">Laporan</li>
+        <li><a class="nav-link px-4 py-2" href="laporan.php">Rekap Biaya</a></li>
+        <li class="mt-3"><a class="nav-link px-3 py-2" href="../db/logout.php">Logout</a></li>
+      </ul>
+    </aside>
 
-    <main id="konten" class="app-main col-12 p-3 p-md-4">
-      <div class="app-content">
-        <h1 class="h2 fw-bold mb-1">Dashboard</h1>
-        <nav aria-label="breadcrumb">
-          <ol class="breadcrumb small mb-4">
-            <li class="breadcrumb-item"><a href="dashboard.php">Beranda</a></li>
-            <li class="breadcrumb-item active" aria-current="page">Dashboard</li>
-          </ol>
-        </nav>
+    <!-- Konten -->
+    <main class="flex-grow-1 px-3 px-lg-5 py-4">
+      <h1 class="fw-bold mb-1">Dashboard</h1>
+      <nav aria-label="breadcrumb">
+        <ol class="breadcrumb mb-4">
+          <li class="breadcrumb-item"><a href="dashboard.php">Beranda</a></li>
+          <li class="breadcrumb-item active" aria-current="page">Dashboard</li>
+        </ol>
+      </nav>
 
-        <?php if ($kesalahanDatabase): ?>
-          <div class="alert alert-danger" role="alert">
-            Data dashboard tidak dapat dimuat karena database tidak tersedia. Periksa konfigurasi dan koneksi database.
-          </div>
-        <?php endif; ?>
-
-        <div class="row g-3 mb-4">
-          <div class="col-12 col-md-4">
-            <div class="card dashboard-stat h-100"><div class="card-body">
-              <div class="text-body-secondary small">Total Kendaraan</div>
-              <div class="metric-value mt-2"><?= $kesalahanDatabase ? '—' : number_format((int) $ringkasan['total_kendaraan'], 0, ',', '.') ?></div>
-              <div class="text-body-secondary small mt-2">Terdaftar</div>
-            </div></div>
-          </div>
-          <div class="col-12 col-md-4">
-            <div class="card dashboard-stat h-100"><div class="card-body">
-              <div class="text-body-secondary small">Total Biaya Servis</div>
-              <div class="metric-value mt-2"><?= $kesalahanDatabase ? '—' : htmlspecialchars($formatRupiah($ringkasan['total_biaya']), ENT_QUOTES, 'UTF-8') ?></div>
-              <div class="text-body-secondary small mt-2">Semua periode</div>
-            </div></div>
-          </div>
-          <div class="col-12 col-md-4">
-            <div class="card dashboard-stat h-100"><div class="card-body">
-              <div class="text-body-secondary small">Servis Terakhir</div>
-              <?php if ($kesalahanDatabase): ?>
-                <div class="metric-value mt-2">—</div>
-                <div class="text-body-secondary small mt-2">Data tidak dapat dimuat</div>
-              <?php elseif ($servisTerakhir !== null): ?>
-                <div class="metric-value mt-2"><?= htmlspecialchars($formatTanggal($servisTerakhir['tanggal']), ENT_QUOTES, 'UTF-8') ?></div>
-                <div class="text-body-secondary small mt-2"><?= htmlspecialchars($servisTerakhir['nama_servis'] . ' - ' . $servisTerakhir['merk'] . ' ' . $servisTerakhir['tipe'], ENT_QUOTES, 'UTF-8') ?></div>
-              <?php else: ?>
-                <div class="metric-value mt-2">—</div>
-                <div class="text-body-secondary small mt-2">Belum ada data servis</div>
-              <?php endif; ?>
-            </div></div>
-          </div>
+      <!-- Kartu statistik -->
+      <div class="row g-3 mb-4">
+        <div class="col-md-4">
+          <div class="card h-100"><div class="card-body">
+            <div class="small text-secondary">Total Kendaraan</div>
+            <div class="display-6 fw-bold my-2"><?php echo $total_kendaraan; ?></div>
+            <div class="small text-secondary">Terdaftar</div>
+          </div></div>
         </div>
-
-        <div class="card mb-4">
-          <div class="card-body p-0">
-            <h2 class="h5 fw-bold px-3 pt-3 pb-2 mb-0">Servis Terakhir per Kendaraan</h2>
-            <div class="table-responsive">
-              <table class="table table-dashboard table-hover align-middle mb-0">
-                <thead>
-                  <tr>
-                    <th scope="col">Kendaraan</th>
-                    <th scope="col">Jenis Servis</th>
-                    <th scope="col">Tanggal</th>
-                    <th scope="col">Kilometer</th>
-                    <th scope="col">Pengingat</th>
-                  </tr>
-                </thead>
-                <tbody>
-                  <?php if ($kesalahanDatabase): ?>
-                    <tr><td colspan="5">Data tidak dapat dimuat.</td></tr>
-                  <?php elseif ($servisPerKendaraan === []): ?>
-                    <tr><td colspan="5">Belum ada kendaraan terdaftar.</td></tr>
-                  <?php else: ?>
-                    <?php foreach ($servisPerKendaraan as $kendaraan): ?>
-                      <?php
-                      $namaKendaraan = $kendaraan['merk'] . ' ' . $kendaraan['tipe'] . ' - ' . $kendaraan['no_polisi'];
-                      $pengingat = 'Belum ada data servis';
-                      if ($kendaraan['tanggal'] !== null) {
-                          $pengingat = 'Interval servis belum diatur';
-                          $pengingatParts = [];
-                          if ($kendaraan['interval_km'] !== null) {
-                              $kmBerikutnya = (int) $kendaraan['kilometer'] + (int) $kendaraan['interval_km'];
-                              $pengingatParts[] = 'pada ' . number_format($kmBerikutnya, 0, ',', '.') . ' km';
-                          }
-                          if ($kendaraan['interval_bulan'] !== null) {
-                              $tanggalBerikutnya = (new DateTimeImmutable($kendaraan['tanggal']))
-                                  ->modify('+' . (int) $kendaraan['interval_bulan'] . ' months')
-                                  ->format('d/m/Y');
-                              $pengingatParts[] = 'pada ' . $tanggalBerikutnya;
-                          }
-                          if ($pengingatParts !== []) {
-                              $pengingat = 'Servis berikutnya ' . implode(' atau ', $pengingatParts);
-                          }
-                      }
-                      ?>
-                      <tr>
-                        <td><?= htmlspecialchars($namaKendaraan, ENT_QUOTES, 'UTF-8') ?></td>
-                        <td><?= $kendaraan['nama_servis'] === null ? '—' : htmlspecialchars($kendaraan['nama_servis'], ENT_QUOTES, 'UTF-8') ?></td>
-                        <td><?= $kendaraan['tanggal'] === null ? '—' : htmlspecialchars($formatTanggal($kendaraan['tanggal']), ENT_QUOTES, 'UTF-8') ?></td>
-                        <td><?= $kendaraan['kilometer'] === null ? '—' : number_format((int) $kendaraan['kilometer'], 0, ',', '.') ?></td>
-                        <td><?= htmlspecialchars($pengingat, ENT_QUOTES, 'UTF-8') ?></td>
-                      </tr>
-                    <?php endforeach; ?>
-                  <?php endif; ?>
-                </tbody>
-              </table>
-            </div>
-          </div>
+        <div class="col-md-4">
+          <div class="card h-100"><div class="card-body">
+            <div class="small text-secondary">Total Biaya Servis</div>
+            <div class="display-6 fw-bold my-2"><?php echo rupiah($total_biaya); ?></div>
+            <div class="small text-secondary">Semua periode</div>
+          </div></div>
         </div>
+        <div class="col-md-4">
+          <div class="card h-100"><div class="card-body">
+            <div class="small text-secondary">Servis Terakhir</div>
+            <?php if ($servis_terakhir) { ?>
+              <div class="display-6 fw-bold my-2"><?php echo tanggal($servis_terakhir['tanggal']); ?></div>
+              <div class="small text-secondary"><?php echo htmlspecialchars($servis_terakhir['nama_servis'] . " - " . $servis_terakhir['merk'] . " " . $servis_terakhir['tipe']); ?></div>
+            <?php } else { ?>
+              <div class="display-6 fw-bold my-2">-</div>
+              <div class="small text-secondary">Belum ada data servis</div>
+            <?php } ?>
+          </div></div>
+        </div>
+      </div>
 
-        <div class="card">
-          <div class="card-body">
-            <h2 class="h5 fw-bold mb-3">Grafik Biaya Servis per Bulan</h2>
-            <?php if ($kesalahanDatabase): ?>
-              <p class="text-body-secondary mb-0">Data grafik tidak dapat dimuat.</p>
-            <?php else: ?>
-              <div class="chart-scroll">
-                <div id="grafikBiaya" class="chart-wrap" role="img" aria-label="Grafik biaya servis per bulan" aria-describedby="grafikBiayaDeskripsi">
-                <?php foreach ($biayaBulanan as $nomorBulan => $biaya): ?>
-                  <?php $persentase = ($biaya / $biayaMaksimum) * 100; ?>
-                  <div class="chart-column">
-                    <div class="chart-bar-area">
-                      <div class="chart-bar" style="height: <?= $persentase ?>%" title="<?= $namaBulan[$nomorBulan - 1] ?>: <?= htmlspecialchars($formatRupiah($biaya), ENT_QUOTES, 'UTF-8') ?>"></div>
-                    </div>
-                    <span class="chart-month"><?= $namaBulan[$nomorBulan - 1] ?></span>
-                  </div>
-                <?php endforeach; ?>
-                </div>
-              </div>
-              <p id="grafikBiayaDeskripsi" class="visually-hidden">
-                <?php foreach ($biayaBulanan as $nomorBulan => $biaya): ?>
-                  <?= $namaBulan[$nomorBulan - 1] ?>: <?= htmlspecialchars($formatRupiah($biaya), ENT_QUOTES, 'UTF-8') ?>;
-                <?php endforeach; ?>
-              </p>
-            <?php endif; ?>
-          </div>
+      <!-- Servis terakhir per kendaraan -->
+      <div class="card mb-4 overflow-hidden">
+        <div class="card-body pb-2">
+          <h2 class="h5 fw-bold mb-0">Servis Terakhir per Kendaraan</h2>
+        </div>
+        <div class="table-responsive">
+          <table class="table table-borderless table-hover align-middle mb-0">
+            <thead class="table-secondary">
+              <tr><th class="ps-3">Kendaraan</th><th>Jenis Servis</th><th>Tanggal</th><th>Kilometer</th><th>Pengingat</th></tr>
+            </thead>
+            <tbody>
+              <?php if (count($daftar) == 0) { ?>
+                <tr><td colspan="5" class="text-center text-secondary py-4">Belum ada kendaraan.</td></tr>
+              <?php } ?>
+              <?php foreach ($daftar as $k) { ?>
+                <tr>
+                  <td class="ps-3"><?php echo htmlspecialchars($k['merk'] . " " . $k['tipe'] . " - " . $k['no_polisi']); ?></td>
+                  <?php if ($k['servis']) { $s = $k['servis']; ?>
+                    <td><?php echo htmlspecialchars($s['nama_servis']); ?></td>
+                    <td><?php echo tanggal($s['tanggal']); ?></td>
+                    <td><?php echo number_format($s['kilometer'], 0, ',', '.'); ?></td>
+                    <td><?php echo pengingat($s); ?></td>
+                  <?php } else { ?>
+                    <td>—</td><td>—</td><td>—</td><td>Belum ada data servis</td>
+                  <?php } ?>
+                </tr>
+              <?php } ?>
+            </tbody>
+          </table>
+        </div>
+      </div>
+
+      <!-- Grafik -->
+      <div class="card mb-4">
+        <div class="card-body">
+          <h2 class="h5 fw-bold mb-4">Grafik Biaya Servis per Bulan (<?php echo $tahun; ?>)</h2>
+          <div style="height: 240px"><canvas id="chart"></canvas></div>
         </div>
       </div>
     </main>
   </div>
-  </div>
-  <script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.9/dist/js/bootstrap.bundle.min.js" integrity="sha384-WyOxWvTyr1QaMPfiPJSv76iReVthorl5uWlFtZPyK0IEB0hGzo9y5Bp9mYanr8Bu" crossorigin="anonymous"></script>
+
+  <script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/js/bootstrap.bundle.min.js"></script>
+  <script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.3/dist/chart.umd.min.js"></script>
+  <script>
+    new Chart(document.getElementById("chart"), {
+      type: "bar",
+      data: {
+        labels: ["Jan","Feb","Mar","Apr","Mei","Jun","Jul","Agu","Sep","Okt","Nov","Des"],
+        datasets: [{
+          label: "Biaya Servis",
+          data: <?php echo json_encode($biaya_bulan); ?>,
+          backgroundColor: "#c2410c",
+          borderRadius: 2,
+          maxBarThickness: 44
+        }]
+      },
+      options: {
+        maintainAspectRatio: false,
+        plugins: {
+          legend: { display: false },
+          tooltip: { callbacks: { label: (c) => "Rp " + c.parsed.y.toLocaleString("id-ID") } }
+        },
+        scales: {
+          y: { display: false, beginAtZero: true },
+          x: { grid: { display: false } }
+        }
+      }
+    });
+  </script>
 </body>
 </html>

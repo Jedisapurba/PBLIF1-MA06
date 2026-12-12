@@ -3,9 +3,9 @@
 -- https://www.phpmyadmin.net/
 --
 -- Host: localhost:3306
--- Generation Time: Dec 03, 2026 at 07:49 AM
--- Server version: 8.0.30
--- PHP Version: 8.5.8
+-- Generation Time: Dec 12, 2026 at 01:07 PM
+-- Server version: 8.4.3
+-- PHP Version: 8.3.33
 
 SET SQL_MODE = "NO_AUTO_VALUE_ON_ZERO";
 START TRANSACTION;
@@ -82,7 +82,9 @@ CREATE TABLE `pengguna` (
 --
 
 INSERT INTO `pengguna` (`id_pengguna`, `nama`, `username`, `password`) VALUES
-(1, 'bvbv', 'bcbc', '$2y$12$GpdnreiNJAFTEWIxrV6UrexJSkaIasZ8QDvQel9QyBoYt9UtHce8O');
+(1, 'bvbv', 'bcbc', '$2y$12$GpdnreiNJAFTEWIxrV6UrexJSkaIasZ8QDvQel9QyBoYt9UtHce8O'),
+(4, 'bcbc', 'bcbcs', '$2y$10$BWY0I5Pfzx71il4u5C6p1Od881a8gNoIfHRcSfDs8J0hw6RzCOBhq'),
+(19, 'ujiu1', 'ujiu1', '$2y$10$Pu6.UIaztVaO5XtLvstLnufw26jfZZh8E5dpm9IPLIUiisymz0tga');
 
 -- --------------------------------------------------------
 
@@ -149,19 +151,25 @@ ALTER TABLE `servis`
 -- AUTO_INCREMENT for table `jenis_servis`
 --
 ALTER TABLE `jenis_servis`
-  MODIFY `id_jenis` int NOT NULL AUTO_INCREMENT, AUTO_INCREMENT=3;
+  MODIFY `id_jenis` int NOT NULL AUTO_INCREMENT, AUTO_INCREMENT=7;
 
 --
 -- AUTO_INCREMENT for table `kendaraan`
 --
 ALTER TABLE `kendaraan`
-  MODIFY `id_kendaraan` int NOT NULL AUTO_INCREMENT, AUTO_INCREMENT=3;
+  MODIFY `id_kendaraan` int NOT NULL AUTO_INCREMENT, AUTO_INCREMENT=15;
+
+--
+-- AUTO_INCREMENT for table `pengguna`
+--
+ALTER TABLE `pengguna`
+  MODIFY `id_pengguna` int NOT NULL AUTO_INCREMENT, AUTO_INCREMENT=20;
 
 --
 -- AUTO_INCREMENT for table `servis`
 --
 ALTER TABLE `servis`
-  MODIFY `id_servis` int NOT NULL AUTO_INCREMENT, AUTO_INCREMENT=2;
+  MODIFY `id_servis` int NOT NULL AUTO_INCREMENT, AUTO_INCREMENT=11;
 
 --
 -- Constraints for dumped tables
