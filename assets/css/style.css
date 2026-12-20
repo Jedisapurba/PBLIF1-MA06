@@ -55,3 +55,80 @@
     --bs-table-bg:#fff7ed; 
     border-top: 2px solid #c2410c; 
 }
+
+header > a,
+main {
+    min-width: 0;
+}
+
+.sidebar .nav-link {
+    overflow-wrap: anywhere;
+}
+
+.search-field {
+    min-width: 360px;
+}
+
+.filter-select {
+    min-width: 445px;
+}
+
+@media (max-width: 991.98px) {
+    .sidebar {
+        width: 245px;
+        max-width: 85vw;
+    }
+}
+
+@media (min-width: 992px) {
+    .sidebar.offcanvas-lg {
+        position: static !important;
+        z-index: auto !important;
+        flex-grow: 0 !important;
+        width: 245px !important;
+        height: auto !important;
+        visibility: visible !important;
+        transform: none !important;
+        background-color: #7c2d12 !important;
+        border: 0 !important;
+    }
+
+    .sidebar.offcanvas-lg .offcanvas-body {
+        display: block;
+        padding: .5rem !important;
+    }
+}
+
+@media (max-width: 575.98px) {
+    header {
+        padding: .5rem !important;
+        gap: .5rem;
+    }
+
+    header > a {
+        gap: .4rem !important;
+        font-size: .875rem;
+        overflow-wrap: anywhere;
+    }
+
+    header > a img {
+        flex: 0 0 auto;
+    }
+
+    header > .user-name {
+        max-width: 36%;
+        overflow: hidden;
+        text-overflow: ellipsis;
+        white-space: nowrap;
+    }
+
+    .search-field,
+    .filter-select {
+        width: 100% !important;
+        min-width: 0 !important;
+    }
+
+    .modal-dialog {
+        margin: .5rem;
+    }
+}

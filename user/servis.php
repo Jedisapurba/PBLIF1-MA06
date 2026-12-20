@@ -57,8 +57,7 @@ if (isset($_SESSION['flash'])) {
 $f_kendaraan = isset($_GET['kendaraan']) ? (int) $_GET['kendaraan'] : 0;
 $f_jenis = isset($_GET['jenis']) ? (int) $_GET['jenis'] : 0;
 $f_bengkel = isset($_GET['bengkel']) ? trim($_GET['bengkel']) : "";
-$f_mulai = (isset($_GET['mulai']) && tanggal_valid($_GET['mulai'])) ? $_GET['mulai'] : "";
-$f_selesai = (isset($_GET['selesai']) && tanggal_valid($_GET['selesai'])) ? $_GET['selesai'] : "";
+$f_tanggal = (isset($_GET['tanggal']) && tanggal_valid($_GET['tanggal'])) ? $_GET['tanggal'] : "";
 
 $sql = "SELECT s.*, k.merk, k.no_polisi, j.nama_servis
     FROM servis s
@@ -75,11 +74,8 @@ if ($f_bengkel != "") {
     $b = mysqli_real_escape_string($koneksi, $f_bengkel);
     $sql .= " AND s.bengkel LIKE '%$b%'";
 }
-if ($f_mulai != "") {
-    $sql .= " AND s.tanggal >= '$f_mulai'";
-}
-if ($f_selesai != "") {
-    $sql .= " AND s.tanggal <= '$f_selesai'";
+if ($f_tanggal != "") {
+    $sql .= " AND s.tanggal = '$f_tanggal'";
 }
 $sql .= " ORDER BY s.tanggal DESC, s.id_servis DESC";
 $query = mysqli_query($koneksi, $sql);
@@ -107,12 +103,20 @@ while ($d = mysqli_fetch_assoc($query)) {
       <img src="../assets/img/logo.svg" alt="Logo" width="36" height="36" class="rounded-2">
       Servis Kendaraan Pribadi
     </a>
-    <button class="btn btn-light border btn-sm px-3 py-2" type="button"><?php echo h($nama_pengguna); ?></button>
+    <button class="btn btn-light border d-lg-none" type="button" data-bs-toggle="offcanvas" data-bs-target="#appSidebar" aria-controls="appSidebar" aria-label="Buka navigasi">
+      <svg width="20" height="20" viewBox="0 0 20 20" fill="none" aria-hidden="true"><path d="M3 5h14M3 10h14M3 15h14" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"/></svg>
+    </button>
+    <button class="btn btn-light border btn-sm px-3 py-2 user-name" type="button"><?php echo h($nama_pengguna); ?></button>
   </header>
 
-  <div class="d-flex flex-column flex-md-row">
+  <div class="d-flex flex-column flex-lg-row">
     <!-- Sidebar -->
-    <aside class="sidebar flex-shrink-0 p-2 min-vh-100">
+    <aside class="sidebar offcanvas offcanvas-lg offcanvas-start flex-shrink-0 min-vh-100" id="appSidebar" tabindex="-1" aria-labelledby="appSidebarLabel">
+      <div class="offcanvas-header d-lg-none">
+        <h2 class="offcanvas-title h5 text-white mb-0" id="appSidebarLabel">Menu Navigasi</h2>
+        <button type="button" class="btn-close btn-close-white" data-bs-dismiss="offcanvas" aria-label="Tutup navigasi"></button>
+      </div>
+      <div class="offcanvas-body p-2">
       <ul class="nav flex-column gap-1">
         <li><a class="nav-link px-3 py-2" href="dashboard.php">Dashboard</a></li>
         <li class="small text-uppercase px-3 pt-2 text-white">Data Master</li>
@@ -124,11 +128,12 @@ while ($d = mysqli_fetch_assoc($query)) {
         <li><a class="nav-link px-4 py-2" href="laporan.php">Rekap Biaya</a></li>
         <li class="mt-3"><a class="nav-link px-3 py-2" href="../db/logout.php">Logout</a></li>
       </ul>
+      </div>
     </aside>
 
     <!-- Konten -->
     <main class="flex-grow-1 px-3 px-lg-5 py-4">
-      <div class="d-flex justify-content-between align-items-start">
+      <div class="d-flex flex-wrap justify-content-between align-items-start gap-2">
         <div>
           <h1 class="fw-bold mb-1">Servis Kendaraan</h1>
           <nav aria-label="breadcrumb">
@@ -173,12 +178,8 @@ while ($d = mysqli_fetch_assoc($query)) {
               <input type="text" class="form-control" id="f-bengkel" name="bengkel" value="<?php echo h($f_bengkel); ?>" placeholder="Cari bengkel...">
             </div>
             <div class="col-md">
-              <label for="f-mulai" class="form-label fw-semibold">Tanggal Mulai</label>
-              <input type="date" class="form-control" id="f-mulai" name="mulai" value="<?php echo h($f_mulai); ?>">
-            </div>
-            <div class="col-md">
-              <label for="f-selesai" class="form-label fw-semibold">Tanggal Selesai</label>
-              <input type="date" class="form-control" id="f-selesai" name="selesai" value="<?php echo h($f_selesai); ?>">
+              <label for="f-tanggal" class="form-label fw-semibold">Tanggal</label>
+              <input type="date" class="form-control" id="f-tanggal" name="tanggal" value="<?php echo h($f_tanggal); ?>">
             </div>
           </div>
           <div class="d-flex gap-2 mt-3">
@@ -260,11 +261,11 @@ while ($d = mysqli_fetch_assoc($query)) {
             </div>
             <div class="col-md-6">
               <label for="t-km" class="form-label fw-semibold">Kilometer <span class="text-danger">*</span></label>
-              <input type="number" class="form-control" id="t-km" name="km" min="0" max="9999999" placeholder="Contoh: 15200" required>
+              <input type="number" class="form-control" id="t-km" name="km" min="1" max="9999999" placeholder="Contoh: 15200" required>
             </div>
             <div class="col-md-6">
               <label for="t-biaya" class="form-label fw-semibold">Biaya (Rp) <span class="text-danger">*</span></label>
-              <input type="number" class="form-control" id="t-biaya" name="biaya" min="0" step="0.01" placeholder="Contoh: 65000" required>
+              <input type="number" class="form-control" id="t-biaya" name="biaya" min="1" step="0.01" placeholder="Contoh: 65000" required>
             </div>
             <div class="col-12">
               <label for="t-catatan" class="form-label fw-semibold">Catatan</label>
@@ -336,11 +337,11 @@ while ($d = mysqli_fetch_assoc($query)) {
             </div>
             <div class="col-md-6">
               <label for="e<?php echo $id; ?>-km" class="form-label fw-semibold">Kilometer <span class="text-danger">*</span></label>
-              <input type="number" class="form-control" id="e<?php echo $id; ?>-km" name="km" value="<?php echo $d['kilometer']; ?>" min="0" max="9999999" required>
+              <input type="number" class="form-control" id="e<?php echo $id; ?>-km" name="km" value="<?php echo $d['kilometer']; ?>" min="1" max="9999999" required>
             </div>
             <div class="col-md-6">
               <label for="e<?php echo $id; ?>-biaya" class="form-label fw-semibold">Biaya (Rp) <span class="text-danger">*</span></label>
-              <input type="number" class="form-control" id="e<?php echo $id; ?>-biaya" name="biaya" value="<?php echo $d['biaya']; ?>" min="0" step="0.01" required>
+              <input type="number" class="form-control" id="e<?php echo $id; ?>-biaya" name="biaya" value="<?php echo $d['biaya']; ?>" min="1" step="0.01" required>
             </div>
             <div class="col-12">
               <label for="e<?php echo $id; ?>-catatan" class="form-label fw-semibold">Catatan</label>

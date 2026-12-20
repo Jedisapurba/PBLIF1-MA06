@@ -28,8 +28,6 @@ function opsi($daftar, $terpilih) {
     }
     return $html;
 }
-$nama_bulan = array('', 'Jan', 'Feb', 'Mar', 'Apr', 'Mei', 'Jun', 'Jul', 'Agu', 'Sep', 'Okt', 'Nov', 'Des');
-
 // Dropdown filter: kendaraan milik pengguna dan semua jenis servis
 $daftar_kendaraan = array();
 $q = mysqli_query($koneksi, "SELECT id_kendaraan, merk, no_polisi FROM kendaraan WHERE id_pengguna = $id_pengguna ORDER BY merk");
@@ -43,17 +41,13 @@ while ($r = mysqli_fetch_assoc($q)) {
 }
 
 // Filter (GET)
-$f_mulai = (isset($_GET['mulai']) && tanggal_valid($_GET['mulai'])) ? $_GET['mulai'] : "";
-$f_selesai = (isset($_GET['selesai']) && tanggal_valid($_GET['selesai'])) ? $_GET['selesai'] : "";
+$f_tanggal = (isset($_GET['tanggal']) && tanggal_valid($_GET['tanggal'])) ? $_GET['tanggal'] : "";
 $f_kendaraan = isset($_GET['kendaraan']) ? (int) $_GET['kendaraan'] : 0;
 $f_jenis = isset($_GET['jenis']) ? (int) $_GET['jenis'] : 0;
 
 $where = "k.id_pengguna = $id_pengguna";
-if ($f_mulai != "") {
-    $where .= " AND s.tanggal >= '$f_mulai'";
-}
-if ($f_selesai != "") {
-    $where .= " AND s.tanggal <= '$f_selesai'";
+if ($f_tanggal != "") {
+    $where .= " AND s.tanggal = '$f_tanggal'";
 }
 if ($f_kendaraan > 0) {
     $where .= " AND s.id_kendaraan = $f_kendaraan";
@@ -70,8 +64,8 @@ $total_biaya = $r['total'];
 
 // Rekap per bulan dan kendaraan
 $rekap_kendaraan = array();
-$q = mysqli_query($koneksi, "SELECT DATE_FORMAT(s.tanggal, '%Y-%m') AS periode, k.merk, k.no_polisi, COUNT(*) AS jml, SUM(s.biaya) AS total
-    $dari GROUP BY periode, k.id_kendaraan ORDER BY periode DESC, k.merk");
+$q = mysqli_query($koneksi, "SELECT s.tanggal, k.merk, k.no_polisi, COUNT(*) AS jml, SUM(s.biaya) AS total
+    $dari GROUP BY s.tanggal, k.id_kendaraan ORDER BY s.tanggal DESC, k.merk");
 while ($d = mysqli_fetch_assoc($q)) {
     $rekap_kendaraan[] = $d;
 }
@@ -102,12 +96,20 @@ while ($d = mysqli_fetch_assoc($q)) {
       <img src="../assets/img/logo.svg" alt="Logo" width="36" height="36" class="rounded-2">
       Servis Kendaraan Pribadi
     </a>
-    <button class="btn btn-light border btn-sm px-3 py-2" type="button"><?php echo h($nama_pengguna); ?></button>
+    <button class="btn btn-light border d-lg-none" type="button" data-bs-toggle="offcanvas" data-bs-target="#appSidebar" aria-controls="appSidebar" aria-label="Buka navigasi">
+      <svg width="20" height="20" viewBox="0 0 20 20" fill="none" aria-hidden="true"><path d="M3 5h14M3 10h14M3 15h14" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"/></svg>
+    </button>
+    <button class="btn btn-light border btn-sm px-3 py-2 user-name" type="button"><?php echo h($nama_pengguna); ?></button>
   </header>
 
-  <div class="d-flex flex-column flex-md-row">
+  <div class="d-flex flex-column flex-lg-row">
     <!-- Sidebar -->
-    <aside class="sidebar flex-shrink-0 p-2 min-vh-100">
+    <aside class="sidebar offcanvas offcanvas-lg offcanvas-start flex-shrink-0 min-vh-100" id="appSidebar" tabindex="-1" aria-labelledby="appSidebarLabel">
+      <div class="offcanvas-header d-lg-none">
+        <h2 class="offcanvas-title h5 text-white mb-0" id="appSidebarLabel">Menu Navigasi</h2>
+        <button type="button" class="btn-close btn-close-white" data-bs-dismiss="offcanvas" aria-label="Tutup navigasi"></button>
+      </div>
+      <div class="offcanvas-body p-2">
       <ul class="nav flex-column gap-1">
         <li><a class="nav-link px-3 py-2" href="dashboard.php">Dashboard</a></li>
         <li class="small text-uppercase px-3 pt-2 text-white">Data Master</li>
@@ -119,6 +121,7 @@ while ($d = mysqli_fetch_assoc($q)) {
         <li><a class="nav-link px-4 py-2 active" href="laporan.php">Rekap Biaya</a></li>
         <li class="mt-3"><a class="nav-link px-3 py-2" href="../db/logout.php">Logout</a></li>
       </ul>
+      </div>
     </aside>
 
     <!-- Konten -->
@@ -138,12 +141,8 @@ while ($d = mysqli_fetch_assoc($q)) {
             <h2 class="h6 fw-bold mb-3">Filter Laporan</h2>
             <div class="row g-3">
               <div class="col-md-3">
-                <label for="f-mulai" class="form-label fw-semibold">Periode Mulai</label>
-                <input type="date" class="form-control" id="f-mulai" name="mulai" value="<?php echo h($f_mulai); ?>">
-              </div>
-              <div class="col-md-3">
-                <label for="f-selesai" class="form-label fw-semibold">Periode Selesai</label>
-                <input type="date" class="form-control" id="f-selesai" name="selesai" value="<?php echo h($f_selesai); ?>">
+                <label for="f-tanggal" class="form-label fw-semibold">Tanggal</label>
+                <input type="date" class="form-control" id="f-tanggal" name="tanggal" value="<?php echo h($f_tanggal); ?>">
               </div>
               <div class="col-md-3">
                 <label for="f-kendaraan" class="form-label fw-semibold">Kendaraan</label>
@@ -160,9 +159,9 @@ while ($d = mysqli_fetch_assoc($q)) {
                 </select>
               </div>
             </div>
-            <div class="d-flex gap-2 mt-3">
+            <div class="d-flex flex-wrap gap-2 mt-3">
               <button type="submit" class="btn btn-primary">Tampilkan</button>
-              <button type="submit" formaction="../db/export_laporan.php" class="btn btn-success">Export Excel</button>
+              <button type="submit" formaction="../db/export_laporan.php" class="btn btn-success">Export PDF</button>
               <a href="laporan.php" class="btn btn-outline-secondary">Reset</a>
             </div>
           </div></div>
@@ -191,12 +190,11 @@ while ($d = mysqli_fetch_assoc($q)) {
               <h2 class="h6 fw-bold mb-3">Rekap per Kendaraan</h2>
               <div class="table-responsive">
                 <table class="table align-middle mb-0">
-                  <thead class="table-light"><tr><th>Periode</th><th>Kendaraan</th><th>Jml Servis</th><th>Total Biaya</th></tr></thead>
+                  <thead class="table-light"><tr><th>Tanggal</th><th>Kendaraan</th><th>Jml Servis</th><th>Total Biaya</th></tr></thead>
                   <tbody>
-                    <?php foreach ($rekap_kendaraan as $d) {
-                        list($th, $bl) = explode('-', $d['periode']); ?>
+                    <?php foreach ($rekap_kendaraan as $d) { ?>
                       <tr>
-                        <td><?php echo $nama_bulan[(int) $bl] . " " . $th; ?></td>
+                        <td><?php echo date('d/m/Y', strtotime($d['tanggal'])); ?></td>
                         <td><?php echo h($d['merk'] . " - " . $d['no_polisi']); ?></td>
                         <td><?php echo $d['jml']; ?></td>
                         <td><?php echo rupiah($d['total']); ?></td>

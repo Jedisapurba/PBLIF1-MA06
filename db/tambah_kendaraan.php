@@ -9,25 +9,16 @@ if (!isset($_SESSION['id_pengguna'])) {
     header("Location: ../index.php");
     exit;
 }
-if ($_SERVER['REQUEST_METHOD'] != 'POST') {
-    header("Location: ../user/kendaraan.php");
-    exit;
-}
 $id_pengguna = (int) $_SESSION['id_pengguna'];
 
-$nama = trim($_POST['nama']);
-$jenis = $_POST['jenis'];
-$plat = trim($_POST['plat']);
+$nama = mysqli_real_escape_string($koneksi, trim($_POST['nama']));
+$jenis = mysqli_real_escape_string($koneksi, $_POST['jenis']);
+$plat = mysqli_real_escape_string($koneksi, trim($_POST['plat']));
 $tahun = (int) $_POST['tahun'];
 
-try {
-    $stmt = mysqli_prepare($koneksi, "INSERT INTO kendaraan (id_pengguna, no_polisi, merk, tipe, tahun) VALUES (?, ?, ?, ?, ?)");
-    mysqli_stmt_bind_param($stmt, "isssi", $id_pengguna, $plat, $nama, $jenis, $tahun);
-    mysqli_stmt_execute($stmt);
-    $_SESSION['flash'] = array('success', 'Data kendaraan berhasil ditambahkan.');
-} catch (mysqli_sql_exception $e) {
-    $_SESSION['flash'] = array('danger', 'Data gagal disimpan. No. polisi mungkin sudah terdaftar.');
-}
+mysqli_query($koneksi, "INSERT INTO kendaraan (id_pengguna, no_polisi, merk, tipe, tahun)
+    VALUES ($id_pengguna, '$plat', '$nama', '$jenis', $tahun)");
+$_SESSION['flash'] = array('success', 'Data kendaraan berhasil ditambahkan.');
 header("Location: ../user/kendaraan.php");
 exit;
 ?>

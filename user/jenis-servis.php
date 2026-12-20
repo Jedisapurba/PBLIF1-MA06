@@ -64,12 +64,20 @@ while ($d = mysqli_fetch_assoc($query)) {
       <img src="../assets/img/logo.svg" alt="Logo" width="36" height="36" class="rounded-2">
       Servis Kendaraan Pribadi
     </a>
-    <button class="btn btn-light border btn-sm px-3 py-2" type="button"><?php echo h($nama_pengguna); ?></button>
+    <button class="btn btn-light border d-lg-none" type="button" data-bs-toggle="offcanvas" data-bs-target="#appSidebar" aria-controls="appSidebar" aria-label="Buka navigasi">
+      <svg width="20" height="20" viewBox="0 0 20 20" fill="none" aria-hidden="true"><path d="M3 5h14M3 10h14M3 15h14" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"/></svg>
+    </button>
+    <button class="btn btn-light border btn-sm px-3 py-2 user-name" type="button"><?php echo h($nama_pengguna); ?></button>
   </header>
 
-  <div class="d-flex flex-column flex-md-row">
+  <div class="d-flex flex-column flex-lg-row">
     <!-- Sidebar -->
-    <aside class="sidebar flex-shrink-0 p-2 min-vh-100">
+    <aside class="sidebar offcanvas offcanvas-lg offcanvas-start flex-shrink-0 min-vh-100" id="appSidebar" tabindex="-1" aria-labelledby="appSidebarLabel">
+      <div class="offcanvas-header d-lg-none">
+        <h2 class="offcanvas-title h5 text-white mb-0" id="appSidebarLabel">Menu Navigasi</h2>
+        <button type="button" class="btn-close btn-close-white" data-bs-dismiss="offcanvas" aria-label="Tutup navigasi"></button>
+      </div>
+      <div class="offcanvas-body p-2">
       <ul class="nav flex-column gap-1">
         <li><a class="nav-link px-3 py-2" href="dashboard.php">Dashboard</a></li>
         <li class="small text-uppercase px-3 pt-2 text-white">Data Master</li>
@@ -81,6 +89,7 @@ while ($d = mysqli_fetch_assoc($query)) {
         <li><a class="nav-link px-4 py-2" href="laporan.php">Rekap Biaya</a></li>
         <li class="mt-3"><a class="nav-link px-3 py-2" href="../db/logout.php">Logout</a></li>
       </ul>
+      </div>
     </aside>
 
     <!-- Konten -->
@@ -104,7 +113,7 @@ while ($d = mysqli_fetch_assoc($query)) {
       <!-- Toolbar -->
       <form method="get" action="jenis-servis.php" class="d-flex flex-wrap gap-2 mb-3">
         <button type="button" class="btn btn-primary" data-bs-toggle="modal" data-bs-target="#modal-tambah">+ Tambah Data</button>
-        <input type="search" class="form-control w-auto" name="cari" value="<?php echo h($cari); ?>" placeholder="Cari jenis servis..." style="min-width: 360px">
+        <input type="search" class="form-control w-auto search-field" name="cari" value="<?php echo h($cari); ?>" placeholder="Cari jenis servis...">
       </form>
 
       <!-- Tabel -->

@@ -9,27 +9,18 @@ if (!isset($_SESSION['id_pengguna'])) {
     header("Location: ../index.php");
     exit;
 }
-if ($_SERVER['REQUEST_METHOD'] != 'POST') {
-    header("Location: ../user/kendaraan.php");
-    exit;
-}
 $id_pengguna = (int) $_SESSION['id_pengguna'];
 
 $id = (int) $_POST['id'];
-$nama = trim($_POST['nama']);
-$jenis = $_POST['jenis'];
-$plat = trim($_POST['plat']);
+$nama = mysqli_real_escape_string($koneksi, trim($_POST['nama']));
+$jenis = mysqli_real_escape_string($koneksi, $_POST['jenis']);
+$plat = mysqli_real_escape_string($koneksi, trim($_POST['plat']));
 $tahun = (int) $_POST['tahun'];
 
 // Hanya kendaraan milik pengguna ini yang bisa diedit
-try {
-    $stmt = mysqli_prepare($koneksi, "UPDATE kendaraan SET no_polisi = ?, merk = ?, tipe = ?, tahun = ? WHERE id_kendaraan = ? AND id_pengguna = ?");
-    mysqli_stmt_bind_param($stmt, "sssiii", $plat, $nama, $jenis, $tahun, $id, $id_pengguna);
-    mysqli_stmt_execute($stmt);
-    $_SESSION['flash'] = array('success', 'Data kendaraan berhasil diperbarui.');
-} catch (mysqli_sql_exception $e) {
-    $_SESSION['flash'] = array('danger', 'Data gagal disimpan. No. polisi mungkin sudah terdaftar.');
-}
+mysqli_query($koneksi, "UPDATE kendaraan SET no_polisi = '$plat', merk = '$nama',
+    tipe = '$jenis', tahun = $tahun WHERE id_kendaraan = $id AND id_pengguna = $id_pengguna");
+$_SESSION['flash'] = array('success', 'Data kendaraan berhasil diperbarui.');
 header("Location: ../user/kendaraan.php");
 exit;
 ?>

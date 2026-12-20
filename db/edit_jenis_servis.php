@@ -9,26 +9,19 @@ if (!isset($_SESSION['id_pengguna'])) {
     header("Location: ../index.php");
     exit;
 }
-if ($_SERVER['REQUEST_METHOD'] != 'POST') {
-    header("Location: ../user/jenis-servis.php");
-    exit;
-}
 
 $id = (int) $_POST['id'];
-$nama = trim($_POST['nama']);
-$ket = trim($_POST['ket']);
-// Interval yang dikosongkan disimpan sebagai NULL
+$nama = mysqli_real_escape_string($koneksi, trim($_POST['nama']));
+$ket = mysqli_real_escape_string($koneksi, trim($_POST['ket']));
 $km = $_POST['km'] == "" ? null : (int) $_POST['km'];
 $bulan = $_POST['bulan'] == "" ? null : (int) $_POST['bulan'];
 
-try {
-    $stmt = mysqli_prepare($koneksi, "UPDATE jenis_servis SET nama_servis = ?, interval_km = ?, interval_bulan = ?, keterangan = ? WHERE id_jenis = ?");
-    mysqli_stmt_bind_param($stmt, "siisi", $nama, $km, $bulan, $ket, $id);
-    mysqli_stmt_execute($stmt);
-    $_SESSION['flash'] = array('success', 'Jenis servis berhasil diperbarui.');
-} catch (mysqli_sql_exception $e) {
-    $_SESSION['flash'] = array('danger', 'Data gagal disimpan. Silakan coba lagi.');
-}
+$interval_km = $km === null ? 'NULL' : (string) $km;
+$interval_bulan = $bulan === null ? 'NULL' : (string) $bulan;
+mysqli_query($koneksi, "UPDATE jenis_servis SET nama_servis = '$nama',
+    interval_km = $interval_km, interval_bulan = $interval_bulan,
+    keterangan = '$ket' WHERE id_jenis = $id");
+$_SESSION['flash'] = array('success', 'Jenis servis berhasil diperbarui.');
 header("Location: ../user/jenis-servis.php");
 exit;
 ?>

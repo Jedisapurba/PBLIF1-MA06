@@ -9,33 +9,24 @@ if (!isset($_SESSION['id_pengguna'])) {
     header("Location: ../index.php");
     exit;
 }
-if ($_SERVER['REQUEST_METHOD'] != 'POST') {
-    header("Location: ../user/servis.php");
-    exit;
-}
 $id_pengguna = (int) $_SESSION['id_pengguna'];
 
 $id_k = (int) $_POST['kendaraan'];
 $id_j = (int) $_POST['jenis'];
-$tanggal = $_POST['tanggal'];
+$tanggal = mysqli_real_escape_string($koneksi, $_POST['tanggal']);
 $km = (int) $_POST['km'];
-$bengkel = trim($_POST['bengkel']);
-$biaya = $_POST['biaya'];
-$catatan = trim($_POST['catatan']);
+$bengkel = mysqli_real_escape_string($koneksi, trim($_POST['bengkel']));
+$biaya = mysqli_real_escape_string($koneksi, $_POST['biaya']);
+$catatan = mysqli_real_escape_string($koneksi, trim($_POST['catatan']));
 
 // INSERT ... SELECT: baris hanya dibuat jika kendaraan tersebut milik pengguna ini
-try {
-    $stmt = mysqli_prepare($koneksi, "INSERT INTO servis (id_kendaraan, id_jenis, tanggal, kilometer, bengkel, biaya, catatan)
-        SELECT id_kendaraan, ?, ?, ?, ?, ?, ? FROM kendaraan WHERE id_kendaraan = ? AND id_pengguna = ?");
-    mysqli_stmt_bind_param($stmt, "isisssii", $id_j, $tanggal, $km, $bengkel, $biaya, $catatan, $id_k, $id_pengguna);
-    mysqli_stmt_execute($stmt);
-    if (mysqli_stmt_affected_rows($stmt) > 0) {
-        $_SESSION['flash'] = array('success', 'Data servis berhasil ditambahkan.');
-    } else {
-        $_SESSION['flash'] = array('danger', 'Kendaraan tidak ditemukan.');
-    }
-} catch (mysqli_sql_exception $e) {
-    $_SESSION['flash'] = array('danger', 'Data gagal disimpan. Silakan coba lagi.');
+mysqli_query($koneksi, "INSERT INTO servis (id_kendaraan, id_jenis, tanggal, kilometer, bengkel, biaya, catatan)
+    SELECT id_kendaraan, $id_j, '$tanggal', $km, '$bengkel', '$biaya', '$catatan'
+    FROM kendaraan WHERE id_kendaraan = $id_k AND id_pengguna = $id_pengguna");
+if (mysqli_affected_rows($koneksi) > 0) {
+    $_SESSION['flash'] = array('success', 'Data servis berhasil ditambahkan.');
+} else {
+    $_SESSION['flash'] = array('danger', 'Kendaraan tidak ditemukan.');
 }
 header("Location: ../user/servis.php");
 exit;
